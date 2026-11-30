@@ -1,29 +1,23 @@
 import type { OutfitScoreBreakdown, RegionValues } from "@/types";
 
 export const OUTFIT_SCORE_WEIGHTS = {
-  styleRelevance: 0.15,
-  formality: 0.3,
-  weatherProtection: 0.3,
-  colorHarmony: 0.25,
-} satisfies Partial<Record<keyof OutfitScoreBreakdown, number>>;
-
-export const WEATHER_SCORE_WEIGHTS = {
-  warmth: 0.4,
-  rain: 0.3,
-  wind: 0.3,
-} as const;
+  weatherProtection: 0.4, // Comfort comes first
+  formality: 0.3, // Dress code is a hard social constraint
+  colorHarmony: 0.2, // Aesthetic polish
+  styleRelevance: 0.1, // Vibe/trend match
+} as const satisfies Partial<Record<keyof OutfitScoreBreakdown, number>>;
 
 export const BODY_WARMTH_WEIGHTS: RegionValues = {
-  upperBody: 0.4,
-  lowerBody: 0.4,
-  feet: 0.2,
+  upperBody: 0.6,
+  lowerBody: 0.3,
+  feet: 0.1,
 };
 
 // Rain and wind hit the upper body hardest.
 export const PROTECTION_WEIGHTS: RegionValues = {
-  upperBody: 0.65,
+  upperBody: 0.55,
   lowerBody: 0.25,
-  feet: 0.1,
+  feet: 0.2,
 };
 
 const COLOR_HARMONY_CONFIG = {

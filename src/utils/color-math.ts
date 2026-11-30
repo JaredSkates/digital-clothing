@@ -132,10 +132,8 @@ export function hueGap(a: number, b: number): number {
   const diff = Math.abs(a - b) % 360;
   return diff > 180 ? 360 - diff : diff;
 }
-const DEG_TO_RAD = Math.PI / 180;
-
 export function scoreHueDistance(deg: number): number {
-  const rad = deg * DEG_TO_RAD;
+  const rad = (deg * Math.PI) / 180;
 
   // this is different from the main base score as hue distance works best with two hues
   // With the bonus is should add up close to the main base score

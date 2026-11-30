@@ -1,25 +1,65 @@
-import { COLD_POINT } from "@/constants/closet";
+import { COLD_POINT, FORMALITIES } from "@/constants/closet";
 import type {
-  Category,
+  CategorizedCloset,
   ClosetItemType,
+  Formality,
   OccasionProfile,
   Outfit,
 } from "@/types";
 import type { ForecastDetails } from "@/types/weather";
 
-export function isAllowedForOccasion(
-  item: ClosetItemType,
-  occasion?: OccasionProfile,
-): boolean {
-  if (!occasion || !item.subCategory) return true;
+const getRank = (f: Formality) => FORMALITIES.indexOf(f);
 
-  return !occasion.bannedSubCategories.includes(item.subCategory);
+export function isNotBannedSubCategory(
+  item: ClosetItemType,
+  profile: OccasionProfile,
+): boolean {
+  return !profile.bannedSubCategories.includes(item.subCategory);
 }
 
-export function groupByCategory(
-  items: ClosetItemType[],
-): Record<Category, ClosetItemType[]> {
-  const groups: Record<Category, ClosetItemType[]> = {
+export function matchesStyles(
+  item: ClosetItemType,
+  profile: OccasionProfile,
+): boolean {
+  // Only act as a hard filter when strict is enabled or when styles are specified
+  if (
+    !profile.strict ||
+    item.category === "outerwear" ||
+    !profile.preferredFormalities.length
+  ) {
+    return true;
+  }
+
+  // Untagged items cannot satisfy a strict style requirement
+  if (!item.styles.length) return false;
+
+  return item.styles.some((style) => profile.preferredStyles.includes(style));
+}
+
+export function matchesFormality(
+  item: ClosetItemType,
+  profile: OccasionProfile,
+): boolean {
+  if (
+    !profile.strict ||
+    item.category === "outerwear" ||
+    !profile.preferredFormalities.length
+  ) {
+    return true;
+  }
+
+  const targets = profile.preferredFormalities.map(getRank);
+  const min = Math.min(...targets);
+  const max = Math.max(...targets);
+
+  return item.formalities.some((formality) => {
+    const rank = getRank(formality);
+    return rank >= min && rank <= max;
+  });
+}
+
+export function groupByCategory(items: ClosetItemType[]): CategorizedCloset {
+  const groups: CategorizedCloset = {
     top: [],
     bottom: [],
     onePiece: [],
@@ -34,11 +74,8 @@ export function groupByCategory(
 
   return groups;
 }
-
 // An outfit needs either a top/bottom pair or a one-piece item.
-export function hasRequiredItems(
-  closet: Record<Category, ClosetItemType[]>,
-): boolean {
+export function hasRequiredItems(closet: CategorizedCloset): boolean {
   return (
     (closet.top.length > 0 && closet.bottom.length > 0) ||
     closet.onePiece.length > 0
@@ -56,7 +93,26 @@ export function needsOuterwear(weather?: ForecastDetails): boolean | null {
   if (!weather) return null;
 
   const cold = weather.feelsLike < COLD_POINT;
-  const wet = weather.precipitationMode !== "no";
+  const wet = Math.max(weather.rainVolume ?? 0, weather.snowVolume ?? 0) > 0;
 
   return cold || wet;
 }
+
+export function getOuterwearOptions(
+  outerwear: ClosetItemType[],
+  weather?: ForecastDetails,
+): (ClosetItemType | undefined)[] {
+  if (outerwear.length === 0) return [undefined];
+
+  if (needsOuterwear(weather)) {
+    return [undefined, ...outerwear];
+  }
+
+  return [undefined, ...outerwear.filter(isLightLayer)];
+}
+
+const isLightLayer = (i: ClosetItemType) =>
+  i.category === "outerwear" &&
+  i.warmth <= 1 &&
+  i.windResistance === 0 &&
+  i.waterResistance === 0;

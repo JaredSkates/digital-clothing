@@ -49,6 +49,7 @@ export const WARMTH_LEVELS = [
   { value: 2, label: "moderate" },
   { value: 3, label: "warm" },
   { value: 4, label: "very-warm" },
+  { value: 5, label: "toasty" },
 ] as const;
 
 export const WEATHER_RESISTANCE_LEVELS = [
@@ -88,14 +89,20 @@ export const MATERIALS = [
   "other",
 ] as const;
 
+// --------------- Weather ---------------
 export const COLD_POINT = 65;
 
 // Steps off target at which the score reaches 0.
-export const COLD_FALLOFF = 3; // underdressed: steeper
-export const HOT_FALLOFF = 4; // overdressed: more forgiving
+export const STRICT_TOLERANCE = 0.75;
+export const REG_TOLERANCE = 1.5;
+
+export const FREEZING = 40;
+export const SCORCHING = 85;
+
+// ---------------------------------------
 
 export const MAX_OUTFIT_SLOTS = 4;
-export const TOP_K = 8;
+export const TOP_K = 7;
 
 // ---------- Color OKLCH ----------
 export const MUTED_CHROMA_MAX = 0.04;

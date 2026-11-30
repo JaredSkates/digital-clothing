@@ -26,12 +26,14 @@ export type Formality = (typeof FORMALITIES)[number];
 export type Style = (typeof STYLES)[number];
 export type Fit = (typeof FITS)[number];
 export type Material = (typeof MATERIALS)[number];
-export type WarmthLevel = (typeof WARMTH_LEVELS)[number]["value"]; // 0 | 1 | 2 | 3 | 4
+export type WarmthLevel = (typeof WARMTH_LEVELS)[number]["value"]; // 0 | 1 | 2 | 3 | 4 | 5
 export type WeatherResistance =
   (typeof WEATHER_RESISTANCE_LEVELS)[number]["value"]; // 0 | 1 | 2 | 3
 
 export type ClosetItemType = typeof ClosetItem.$inferSelect;
 export type NewClosetItemType = typeof ClosetItem.$inferInsert;
+
+export type CategorizedCloset = Record<Category, ClosetItemType[]>;
 
 // ---------------- outfit -----------------
 
@@ -70,6 +72,7 @@ export type OccasionType =
 export type OccasionProfile = {
   id: OccasionType;
   name: string;
+  strict?: boolean; // when true, preferredFormalities & preferredStyles act as hard filters
   bannedSubCategories: SubCategory[];
   preferredFormalities: Formality[];
   preferredStyles: Style[];

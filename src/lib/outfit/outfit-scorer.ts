@@ -1,6 +1,20 @@
 import { OUTFIT_SCORE_WEIGHTS } from "@/config/weights";
-import type { ClosetItemType, Outfit, OutfitScoreBreakdown } from "@/types";
+import type {
+  ClosetItemType,
+  OccasionProfile,
+  Outfit,
+  OutfitScoreBreakdown,
+  ScoredOutfit,
+} from "@/types";
+import { ForecastDetails } from "@/types/weather";
 import { listOutfitItems } from "@/utils/outfit-helper";
+import { scoreColorHarmony } from "./color-scorer";
+import { scoreWeatherProtection } from "./weather-scorer";
+
+export type OutfitContext = {
+  occasion: OccasionProfile;
+  weather?: ForecastDetails;
+};
 
 // Items with no preference data are skipped. The score is the share of the rest that match.
 export function scorePreference(
@@ -45,4 +59,37 @@ export function calculateWeightedScore(
   if (totalWeight === 0) return 0;
 
   return total / totalWeight;
+}
+
+/* --------------------------------- PUBLIC ---------------------------------- */
+
+export function scoreOutfit(
+  outfit: Outfit,
+  context: OutfitContext,
+): ScoredOutfit {
+  const preferredFormalities = context.occasion.preferredFormalities ?? [];
+  const preferredStyles = context.occasion.preferredStyles ?? [];
+
+  const breakdown = {
+    styleRelevance: scorePreference(
+      outfit,
+      preferredStyles,
+      (item) => item.styles,
+    ),
+    formality: scorePreference(
+      outfit,
+      preferredFormalities,
+      (item) => item.formalities,
+    ),
+    weatherProtection: scoreWeatherProtection(outfit, context.weather),
+    colorHarmony: scoreColorHarmony(outfit),
+    silhouette: null,
+    materialCompatibility: null,
+  };
+
+  return {
+    outfit,
+    breakdown,
+    score: calculateWeightedScore(breakdown),
+  };
 }
