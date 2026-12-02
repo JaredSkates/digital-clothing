@@ -102,8 +102,9 @@ export const OCCASION_PRESETS: OccasionProfile[] = [
   {
     id: "date",
     name: "Date",
-    bannedSubCategories: ["sweatpants"],
-    preferredFormalities: ["smart-casual", "casual"],
+    strict: true,
+    bannedSubCategories: ["sweatpants", "sandals"],
+    preferredFormalities: ["smart-casual"],
     preferredStyles: ["minimalist", "vintage", "alternative", "preppy"],
   },
   {

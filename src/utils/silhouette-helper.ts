@@ -17,7 +17,7 @@ const LONG_OUTERWEAR_LENGTHS: ReadonlySet<Length> = new Set([
   "full",
 ]);
 
-// ----------------------- OUTFIT GARMENTS -----------------------
+// ============================ OUTFIT GARMENTS ============================
 
 export function getOutfitGarments(outfit: Outfit): ClosetItemType[] {
   return [outfit.top, outfit.bottom, outfit.onePiece, outfit.outerwear].filter(
@@ -29,7 +29,6 @@ export function hasValidGarments(outfit: Outfit): boolean {
   const garments = getOutfitGarments(outfit);
 
   if (garments.length === 0) return false;
-  if (garments.some((item) => !item.fit)) return false;
 
   const hasUpper = Boolean(outfit.onePiece || outfit.top);
   const hasLower = Boolean(outfit.onePiece || outfit.bottom);
@@ -37,7 +36,7 @@ export function hasValidGarments(outfit: Outfit): boolean {
   return hasUpper && hasLower;
 }
 
-// ----------------------- CLOTHING BULK -----------------------
+// ============================ CLOTHING BULK ============================
 
 function getMaterialModifier(item: ClosetItemType): number {
   const list: Material[] = item.materials ?? [];
@@ -121,7 +120,7 @@ export function getLowerBulk(outfit: Outfit): number {
   return lowerBulk;
 }
 
-// ----------------------- OUTFIT SHAPE -----------------------
+// ============================ OUTFIT SHAPE ============================
 
 export function getOutfitShape(outfit: Outfit): SilhouetteShape {
   const difference = getUpperBulk(outfit) - getLowerBulk(outfit);

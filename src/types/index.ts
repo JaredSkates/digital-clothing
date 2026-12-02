@@ -30,6 +30,7 @@ export type Fit = (typeof FITS)[number];
 export type Silhouette = (typeof SILHOUETTES)[number];
 export type Length = (typeof LENGTHS)[number];
 export type Material = (typeof MATERIALS)[number];
+export type MaterialPair = `${Material}|${Material}`;
 export type WarmthLevel = (typeof WARMTH_LEVELS)[number]["value"]; // 0 | 1 | 2 | 3 | 4 | 5
 export type WeatherResistance =
   (typeof WEATHER_RESISTANCE_LEVELS)[number]["value"]; // 0 | 1 | 2 | 3

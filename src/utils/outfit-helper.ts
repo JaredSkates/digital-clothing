@@ -8,6 +8,8 @@ import type {
 } from "@/types";
 import type { ForecastDetails } from "@/types/weather";
 
+// ============================ OCCASION ITEM FILTERS ============================
+
 const getRank = (f: Formality) => FORMALITIES.indexOf(f);
 
 export function isNotBannedSubCategory(
@@ -25,7 +27,7 @@ export function matchesStyles(
   if (
     !profile.strict ||
     item.category === "outerwear" ||
-    !profile.preferredFormalities.length
+    !profile.preferredStyles.length
   ) {
     return true;
   }
@@ -58,6 +60,8 @@ export function matchesFormality(
   });
 }
 
+// ============================ OUTFIT STRUCTURE AND SCORING ============================
+
 export function groupByCategory(items: ClosetItemType[]): CategorizedCloset {
   const groups: CategorizedCloset = {
     top: [],
@@ -88,6 +92,28 @@ export function listOutfitItems(outfit: Outfit): ClosetItemType[] {
       item != null && item.category !== "accessory",
   );
 }
+
+export function scorePreference(
+  outfit: Outfit,
+  preferredValues: string[],
+  getValues: (item: ClosetItemType) => string[],
+): number | null {
+  if (preferredValues.length === 0) return null;
+
+  const itemsWithMetadata = listOutfitItems(outfit)
+    .map(getValues)
+    .filter((values) => values.length > 0);
+
+  if (itemsWithMetadata.length === 0) return null;
+
+  const matchingItems = itemsWithMetadata.filter((values) =>
+    values.some((value) => preferredValues.includes(value)),
+  );
+
+  return matchingItems.length / itemsWithMetadata.length;
+}
+
+// ============================ OUTERWEAR OPTIONS ============================
 
 export function needsOuterwear(weather?: ForecastDetails): boolean | null {
   if (!weather) return null;

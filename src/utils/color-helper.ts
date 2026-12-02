@@ -2,11 +2,16 @@ import { COLOR_HARMONY_CONFIG as CFG } from "@/config/weights";
 import { VIVID_CHROMA_MINIMUM } from "@/constants/closet";
 import type {
   Adjustment,
+  ColorHarmonyOptions,
   ColorFamily,
   ColorReadyItem,
+  ColorScheme,
   ColorTrait,
   OklchColor,
+  Outfit,
 } from "@/types";
+
+// ============================ HEX AND OKLCH CONVERSION ============================
 
 export function isValidHexCode(hexCode: string): boolean {
   const cleanedHex = hexCode.trim().replace(/^#/, "");
@@ -117,7 +122,7 @@ export function hexToOklch(hexCode: string): OklchColor {
   };
 }
 
-// ============================ Roles & Families ============================
+// ============================ SHARED SCORE AND HUE UTILITIES ============================
 
 export function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
@@ -178,7 +183,7 @@ export function isSplitComplementary(hues: number[]): boolean {
 
   return h1IsBase || h2IsBase || h3IsBase;
 }
-// ----- helper functions -------
+// ============================ COLOR CLASSIFICATION ============================
 
 export function getHueFamily(hue: number): ColorFamily {
   if (hue < 30) return "red";
@@ -258,8 +263,6 @@ function readjustColorFamily({
 
   return colorFamily;
 }
-// -----------------------------
-
 export function classifyColor(color: OklchColor) {
   const { lightness, chroma, hue } = color;
 
@@ -310,4 +313,198 @@ export function classifyColor(color: OklchColor) {
     label: traits.join("-"),
     traits,
   };
+}
+
+// ============================ OUTFIT PREPARATION AND HUE CLUSTERING ============================
+
+const hasTrait = (
+  object: ColorReadyItem,
+  trait: ColorReadyItem["colorRole"][number],
+) => object.colorRole.includes(trait);
+
+const isVividPiece = (piece: ColorReadyItem) => hasTrait(piece, "vivid");
+
+export function prepareOutfit(outfit: Outfit): ColorReadyItem[] {
+  const preparedItems: ColorReadyItem[] = [];
+
+  for (const item of Object.values(outfit)) {
+    if (
+      !item ||
+      item.category === "accessory" ||
+      !item.colorHex ||
+      !isValidHexCode(item.colorHex)
+    ) {
+      continue;
+    }
+
+    const oklch = hexToOklch(item.colorHex);
+    const { colorFamily, traits } = classifyColor(oklch);
+    const visualWeight = CFG.visualWeight[item.category] ?? CFG.fallbackWeight;
+
+    preparedItems.push({
+      item,
+      oklch,
+      colorFamily,
+      colorRole: traits,
+      visualWeight,
+    });
+  }
+
+  return preparedItems.sort((a, b) => b.visualWeight - a.visualWeight);
+}
+
+export function separateAchromatics(outfit: ColorReadyItem[]) {
+  const achromatics = outfit.filter((piece) => hasTrait(piece, "achromatic"));
+  const chromatics = outfit.filter((piece) => !hasTrait(piece, "achromatic"));
+  return { achromatics, chromatics };
+}
+
+export function getHueClusters(
+  chromatics: ColorReadyItem[],
+  tolerance = CFG.clusterTolerance,
+): number[] {
+  const hues: number[] = [];
+
+  for (const { oklch } of chromatics) {
+    const belongsToCluster = hues.some(
+      (hue) => hueGap(hue, oklch.hue) <= tolerance,
+    );
+    if (!belongsToCluster) hues.push(oklch.hue);
+  }
+
+  return hues;
+}
+
+// ============================ SCHEME SCORING AND ADJUSTMENTS ============================
+
+export function getBaseScheme(
+  clusters: number[],
+  achromatics: ColorReadyItem[],
+  chromatics: ColorReadyItem[],
+  notes: string[],
+): { scheme: ColorScheme; base: number } {
+  if (clusters.length === 0) {
+    notes.push("All-neutral palette.");
+    return { scheme: "neutral", base: CFG.baseScore };
+  }
+
+  if (clusters.length === 1) {
+    const isAccent = chromatics.length === 1 && achromatics.length > 0;
+
+    notes.push(
+      isAccent
+        ? `Neutral base accented by ${chromatics[0].colorFamily}.`
+        : "Single hue with varying lightness and chroma (monochromatic).",
+    );
+
+    return {
+      scheme: isAccent ? "accented-neutral" : "monochromatic",
+      base: CFG.baseScore,
+    };
+  }
+
+  if (clusters.length === 2) {
+    const gap = hueGap(clusters[0], clusters[1]);
+    const base = scoreHueDistance(gap);
+
+    if (gap <= CFG.analogousMaxGap) {
+      notes.push("Colors sit close together on the wheel (analogous).");
+      return { scheme: "analogous", base };
+    }
+
+    if (gap >= CFG.complementaryMinGap) {
+      notes.push(
+        "Colors sit across from each other for contrast (complementary).",
+      );
+      return { scheme: "complementary", base };
+    }
+
+    notes.push("Multiple hues clash or compete (busy).");
+    return { scheme: "busy", base };
+  }
+
+  if (isTriadic(clusters)) {
+    notes.push("Three colors spaced evenly around the wheel (triadic).");
+    return { scheme: "triadic", base: CFG.baseScore };
+  }
+
+  if (isSplitComplementary(clusters)) {
+    notes.push(
+      "One base color, plus two colors beside its complement (split-complementary).",
+    );
+    return {
+      scheme: "split-complementary",
+      base: CFG.baseScore,
+    };
+  }
+
+  const maxGap = Math.max(
+    ...clusters.flatMap((hue1, index) =>
+      clusters.slice(index + 1).map((hue2) => hueGap(hue1, hue2)),
+    ),
+  );
+  const base = scoreHueDistance(maxGap);
+
+  if (maxGap <= CFG.analogousMaxGap) {
+    notes.push("Colors sit close together on the wheel (analogous).");
+    return { scheme: "analogous", base };
+  }
+
+  notes.push("Multiple hues clash or compete (busy).");
+  return { scheme: "busy", base };
+}
+
+export function applyColorAdjustments(
+  preparedOutfit: ColorReadyItem[],
+  hueCount: number,
+  hasAchromatics: boolean,
+  options: ColorHarmonyOptions,
+  notes: string[],
+): Adjustment[] {
+  const adjustments: Adjustment[] = [];
+  const mood = options.colorMood ?? "balanced";
+  const vividCount = preparedOutfit.filter(
+    (item) => isVividPiece(item) && item.visualWeight >= 0.3,
+  ).length;
+
+  const add = (label: string, delta: number, note?: string) => {
+    adjustments.push({ label, delta });
+    if (note) notes.push(note);
+  };
+
+  if (hueCount === 1 && hasAchromatics && vividCount === 1) {
+    add(
+      "Color pop",
+      CFG.adjust.colorPop,
+      "One color stands out against neutrals.",
+    );
+  }
+
+  if (vividCount >= CFG.threshold.tooManyVivid) {
+    add(
+      "Too many vivid pieces",
+      CFG.adjust.tooManyVivid,
+      "Several bright pieces compete.",
+    );
+  }
+
+  if (getLightnessSpread(preparedOutfit) >= CFG.threshold.contrastSpread) {
+    add("Good light/dark contrast", CFG.adjust.goodContrast);
+  }
+
+  if (hueCount >= 2 && hasAchromatics) {
+    add(
+      "Neutral balance",
+      CFG.adjust.neutralBalance,
+      "Neutrals tie the colors together.",
+    );
+  }
+
+  if (mood === "calm" && vividCount >= CFG.threshold.calmMoodVivid) {
+    add("Bright for a calm mood", CFG.adjust.calmButBright);
+  } else if (mood === "bold" && vividCount >= 1) {
+    add("Fits a bold mood", CFG.adjust.boldMood);
+  }
+
+  return adjustments;
 }

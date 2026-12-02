@@ -1,17 +1,19 @@
 import type {
   Length,
   Material,
+  MaterialPair,
   OutfitScoreBreakdown,
   RegionValues,
   Silhouette,
 } from "@/types";
 
 export const OUTFIT_SCORE_WEIGHTS = {
-  weatherProtection: 0.28,
-  formality: 0.24,
-  colorHarmony: 0.19,
-  styleRelevance: 0.13,
+  weatherProtection: 0.25,
+  formality: 0.22,
+  colorHarmony: 0.18,
   silhouette: 0.16,
+  materialCompatibility: 0.02,
+  styleRelevance: 0.09,
 } as const satisfies Partial<Record<keyof OutfitScoreBreakdown, number>>;
 
 export const BODY_WARMTH_WEIGHTS: RegionValues = {
@@ -26,6 +28,26 @@ export const PROTECTION_WEIGHTS: RegionValues = {
   lowerBody: 0.25,
   feet: 0.2,
 };
+
+export const MATERIAL_COMPATIBILITY_CONFIG = {
+  neutralScore: 0.5,
+  sameMaterialScore: 0.7,
+  pairScores: {
+    "canvas|denim": 0.78,
+    "corduroy|denim": 0.8,
+    "cotton|denim": 0.8,
+    "cotton|knit": 0.75,
+    "cotton|linen": 0.82,
+    "cotton|wool": 0.75,
+    "denim|knit": 0.8,
+    "denim|leather": 0.82,
+    "denim|suede": 0.8,
+    "denim|wool": 0.78,
+    "leather|wool": 0.8,
+    "silk-satin|wool": 0.78,
+    "corduroy|knit": 0.78,
+  } as Partial<Record<MaterialPair, number>>,
+} as const;
 
 export const COLOR_HARMONY_CONFIG = {
   // How visually large each category is. Shoes matter, but far less than a top.

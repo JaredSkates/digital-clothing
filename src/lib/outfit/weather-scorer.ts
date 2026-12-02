@@ -10,7 +10,7 @@ import {
   getWeatherPenaltyMultiplier,
   getWeatherWeights,
   scoreRegions,
-} from "@/utils/weather-math";
+} from "@/utils/weather-helper";
 
 // An exact match to the warmth target scores 1. Too much or too little warmth lowers the score.
 export function scoreWarmth(outfit: Outfit, feelsLike: number): number {
@@ -62,14 +62,22 @@ export function scoreWeatherProtection(
 ): number | null {
   if (!weather) return null;
 
+  const rainVolume = Number.isFinite(weather.rainVolume)
+    ? Math.max(0, weather.rainVolume)
+    : 0;
+  const snowVolume = Number.isFinite(weather.snowVolume)
+    ? Math.max(0, weather.snowVolume)
+    : 0;
+  const precipitationVolume = Math.max(rainVolume, snowVolume);
   const warmthScore = scoreWarmth(outfit, weather.feelsLike);
-  const rainScore = scoreRain(outfit, weather.rainVolume, weather.feelsLike);
+  const rainScore = scoreRain(outfit, precipitationVolume, weather.feelsLike);
   const windScore = scoreWind(outfit, weather.windSpeed, weather.feelsLike);
 
   const weights = getWeatherWeights(
-    weather.rainVolume,
+    rainVolume,
     weather.windSpeed,
     weather.feelsLike,
+    snowVolume,
   );
 
   const baseScore =
@@ -79,7 +87,7 @@ export function scoreWeatherProtection(
 
   const penalty = getWeatherPenaltyMultiplier(
     outfit,
-    weather.rainVolume,
+    rainVolume,
     weather.feelsLike,
   );
   return baseScore * penalty;

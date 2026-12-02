@@ -2,11 +2,13 @@ import { BODY_WARMTH_WEIGHTS } from "@/config/weights";
 import { FREEZING, SCORCHING } from "@/constants/closet";
 import type { ClosetItemType, Outfit, RegionValues } from "@/types";
 
+// ============================ WEATHER TARGETS ============================
+
 export function findTargetWarmth(feelsLike: number): number {
   if (feelsLike >= 85) return 1; // Hot (85°F+)
   if (feelsLike >= 75) return 2; // Warm (75°F–84°F)
-  if (feelsLike >= 60) return 3; // Mild (60°F–74°F)
-  if (feelsLike >= 45) return 4; // Cool (45°F–59°F)
+  if (feelsLike >= 55) return 3; // Mild (55°F–74°F)
+  if (feelsLike >= 45) return 4; // Cool (45°F–54°F)
   return 5; // Cold (< 45°F)
 }
 
@@ -25,26 +27,42 @@ export function findTargetWind(windSpeed: number): number {
   return 3;
 }
 
+// ============================ WEATHER SCORING WEIGHTS ============================
+
 export function getWeatherWeights(
   rainMm: number,
   windMph: number,
   feelsLike: number,
+  snowMm = 0,
 ) {
   const rainLevel = findTargetRain(rainMm);
+  const snowLevel = findTargetRain(snowMm);
   const windLevel = findTargetWind(windMph);
-  const badWeather = rainLevel + windLevel;
+  const precipitationLevel = Math.max(rainLevel, snowLevel);
+  const badWeather = precipitationLevel + windLevel;
 
   if (badWeather === 0) return { warmth: 1, rain: 0, wind: 0 };
 
   const isExtremeTemp = feelsLike <= FREEZING || feelsLike >= SCORCHING;
-  const weatherShare = rainLevel > 0 ? 0.65 : isExtremeTemp ? 0.35 : 0.6;
+  const weatherShare =
+    rainLevel > 0
+      ? 0.65
+      : snowLevel > 0
+        ? isExtremeTemp
+          ? 0.35
+          : 0.5
+        : isExtremeTemp
+          ? 0.35
+          : 0.6;
 
   return {
     warmth: 1 - weatherShare,
-    rain: weatherShare * (rainLevel / badWeather),
+    rain: weatherShare * (precipitationLevel / badWeather),
     wind: weatherShare * (windLevel / badWeather),
   };
 }
+
+// ============================ REGIONAL SCORING ============================
 
 export function scoreWarmthDifference(
   actual: number,
@@ -86,6 +104,8 @@ export function scoreRegions(
   );
 }
 
+// ============================ OUTFIT WEATHER VALUES ============================
+
 export function getWarmth(outfit: Outfit): RegionValues {
   const warmth = (item?: ClosetItemType) => item?.warmth ?? 0;
 
@@ -114,6 +134,8 @@ export function getProtectionValues(
   };
 }
 
+// ============================ WEATHER PENALTIES ============================
+
 export function getWeatherPenaltyMultiplier(
   outfit: Outfit,
   rainVolume: number,
@@ -128,23 +150,21 @@ export function getWeatherPenaltyMultiplier(
     outfit.footwear,
   ].filter((item): item is ClosetItemType => Boolean(item));
 
-  // Penalize heavy winter outerwear (warmth >= 4) in mild/warm weather (>= 55°F).
   if (feelsLike >= 55 && (outfit.outerwear?.warmth ?? 0) >= 4) {
-    multiplier *= 0.65;
+    multiplier *= 0.75;
   }
 
-  // penalize for when its super cold and missing or light outerwear
   if (feelsLike <= 30 && (!outfit.outerwear || outfit.outerwear.warmth < 3)) {
-    multiplier *= 0.65;
+    multiplier *= 0.6;
   }
 
   // penalize wearing boots during hot weather (sweat getting trapped)
   if (feelsLike >= 80 && outfit.footwear?.subCategory === "boots") {
-    multiplier *= 0.65;
+    multiplier *= 0.8;
   }
 
   // if raining
-  if (rainVolume > 0) {
+  if (rainVolume >= 2.5) {
     // Penalize water-sensitive materials (wool/suede) in rain.
     const hasDelicateOuter = items.some(
       (item) =>
@@ -152,17 +172,11 @@ export function getWeatherPenaltyMultiplier(
           item.materials?.includes("suede")) &&
         (item.category === "outerwear" || item.category === "footwear"),
     );
-    if (hasDelicateOuter) {
-      multiplier *= 0.7;
-    }
+    if (hasDelicateOuter) multiplier *= 0.85;
+  }
 
-    // Penalize having zero meaningful upper-body rain protection when raining.
-    const upperWaterRes =
-      (outfit.outerwear?.waterResistance ?? 0) +
-      (outfit.top?.waterResistance ?? outfit.onePiece?.waterResistance ?? 0);
-    if (upperWaterRes === 0) {
-      multiplier *= rainVolume >= 2.5 ? 0.65 : 0.85;
-    }
+  if (rainVolume >= 3 && (outfit.outerwear?.waterResistance ?? 0) < 2) {
+    multiplier *= 0.7;
   }
 
   return multiplier;
