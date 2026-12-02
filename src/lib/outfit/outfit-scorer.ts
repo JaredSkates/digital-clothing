@@ -9,6 +9,7 @@ import type {
 import { ForecastDetails } from "@/types/weather";
 import { listOutfitItems } from "@/utils/outfit-helper";
 import { scoreColorHarmony } from "./color-scorer";
+import { getSilhouetteScore } from "./silhouette-scorer";
 import { scoreWeatherProtection } from "./weather-scorer";
 
 export type OutfitContext = {
@@ -83,7 +84,7 @@ export function scoreOutfit(
     ),
     weatherProtection: scoreWeatherProtection(outfit, context.weather),
     colorHarmony: scoreColorHarmony(outfit),
-    silhouette: null,
+    silhouette: getSilhouetteScore(outfit),
     materialCompatibility: null,
   };
 

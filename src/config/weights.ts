@@ -1,10 +1,17 @@
-import type { OutfitScoreBreakdown, RegionValues } from "@/types";
+import type {
+  Length,
+  Material,
+  OutfitScoreBreakdown,
+  RegionValues,
+  Silhouette,
+} from "@/types";
 
 export const OUTFIT_SCORE_WEIGHTS = {
-  weatherProtection: 0.4, // Comfort comes first
-  formality: 0.3, // Dress code is a hard social constraint
-  colorHarmony: 0.2, // Aesthetic polish
-  styleRelevance: 0.1, // Vibe/trend match
+  weatherProtection: 0.28,
+  formality: 0.24,
+  colorHarmony: 0.19,
+  styleRelevance: 0.13,
+  silhouette: 0.16,
 } as const satisfies Partial<Record<keyof OutfitScoreBreakdown, number>>;
 
 export const BODY_WARMTH_WEIGHTS: RegionValues = {
@@ -20,7 +27,7 @@ export const PROTECTION_WEIGHTS: RegionValues = {
   feet: 0.2,
 };
 
-const COLOR_HARMONY_CONFIG = {
+export const COLOR_HARMONY_CONFIG = {
   // How visually large each category is. Shoes matter, but far less than a top.
   visualWeight: {
     top: 1,
@@ -61,4 +68,52 @@ const COLOR_HARMONY_CONFIG = {
   },
 } as const;
 
-export const CFG = COLOR_HARMONY_CONFIG;
+export const SILHOUETTE_CONFIG = {
+  // Base volume from FITS index:
+  // 0: skinny, 1: slim, 2: regular, 3: relaxed, 4: oversized, 5: boxy
+  silhouetteVolume: {
+    tapered: -0.5,
+    straight: 0,
+    bootcut: 0.5,
+    "a-line": 1.0,
+    "wide-leg": 1.5,
+  } satisfies Record<Silhouette, number>,
+
+  // longer hems carry more visual weight
+  lengthVolume: {
+    cropped: -0.75,
+    waist: -0.25,
+    hip: 0, // Baseline
+    knee: 0.25,
+    midi: 0.5,
+    ankle: 0.75,
+    full: 1.0,
+  } satisfies Record<Length, number>,
+
+  // Fabric drape & visual density modifier
+  materialVolume: {
+    "silk-satin": -0.5, // Fluid drape hugs closer to the body
+    linen: -0.25,
+    cotton: 0, // Baseline
+    nylon: 0,
+    other: 0,
+    knit: 0.25,
+    denim: 0.5,
+    corduroy: 0.5,
+    fleece: 0.75,
+    canvas: 0.75,
+    suede: 0.75,
+    wool: 1.0,
+    leather: 1.0,
+  } satisfies Record<Material, number>,
+
+  layering: {
+    extraPieceWeight: 0.4,
+    // How much a long coat (knee/midi/ankle/full) also adds visual weight to the lower half
+    longOuterwearLowerWeight: 0.35,
+  },
+
+  thresholds: {
+    shapeDiff: 1.5,
+  },
+} as const;

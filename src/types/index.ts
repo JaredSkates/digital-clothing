@@ -2,7 +2,9 @@ import type {
   CATEGORIES,
   FITS,
   FORMALITIES,
+  LENGTHS,
   MATERIALS,
+  SILHOUETTES,
   STYLES,
   SUB_CATEGORIES,
   WARMTH_LEVELS,
@@ -20,11 +22,13 @@ export type ClosetItemFormInput = {
 // ----------- closet item data ------------------
 
 export type Category = (typeof CATEGORIES)[number];
-export type ItemCategory = Exclude<Category, "accessory">;
+export type GarmentTypes = Exclude<Category, "accessory" | "footwear">;
 export type SubCategory = (typeof SUB_CATEGORIES)[Category][number];
 export type Formality = (typeof FORMALITIES)[number];
 export type Style = (typeof STYLES)[number];
 export type Fit = (typeof FITS)[number];
+export type Silhouette = (typeof SILHOUETTES)[number];
+export type Length = (typeof LENGTHS)[number];
 export type Material = (typeof MATERIALS)[number];
 export type WarmthLevel = (typeof WARMTH_LEVELS)[number]["value"]; // 0 | 1 | 2 | 3 | 4 | 5
 export type WeatherResistance =
@@ -32,9 +36,12 @@ export type WeatherResistance =
 
 export type ClosetItemType = typeof ClosetItem.$inferSelect;
 export type NewClosetItemType = typeof ClosetItem.$inferInsert;
-
 export type CategorizedCloset = Record<Category, ClosetItemType[]>;
-
+export type GarmentItem = ClosetItemType & {
+  category: GarmentTypes;
+  fit?: Fit;
+  silhouette?: Silhouette;
+};
 // ---------------- outfit -----------------
 
 export type Outfit = Partial<Record<Category, ClosetItemType>>;
@@ -44,7 +51,7 @@ export type OutfitScoreBreakdown = {
   formality: number | null;
   weatherProtection: number | null;
   colorHarmony: ColorScoreResult;
-  silhouette: number | null;
+  silhouette: SilhouetteResult;
   materialCompatibility: number | null;
 };
 
@@ -157,3 +164,13 @@ export type ColorScoreResult = {
 // ---------------------------------------
 export type SavedOutfitType = typeof SavedOutfit.$inferSelect;
 export type NewSavedOutfitType = typeof SavedOutfit.$inferInsert;
+
+// --------------- Silhouette scoring -----------
+
+export type SilhouetteShape = "top-heavy" | "bottom-heavy" | "balanced";
+
+export type SilhouetteResult = {
+  score: number; // 0.00 to 1.00
+  shape: SilhouetteShape;
+  notes: string[];
+};

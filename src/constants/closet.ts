@@ -1,3 +1,5 @@
+import { GarmentTypes } from "@/types";
+
 // Accessories remain a closet category, but are not part of generated outfits yet.
 export const CATEGORIES = [
   "top",
@@ -7,6 +9,13 @@ export const CATEGORIES = [
   "footwear",
   "accessory",
 ] as const;
+
+export const GARMENT_CATEGORIES: readonly GarmentTypes[] = [
+  "top",
+  "bottom",
+  "onePiece",
+  "outerwear",
+];
 
 export const SUB_CATEGORIES = {
   top: [
@@ -59,13 +68,6 @@ export const WEATHER_RESISTANCE_LEVELS = [
   { value: 3, label: "high" },
 ] as const;
 
-export const FORMALITIES = [
-  "casual",
-  "smart-casual",
-  "business-casual",
-  "formal",
-] as const;
-
 export const STYLES = [
   "streetwear",
   "minimalist",
@@ -75,18 +77,54 @@ export const STYLES = [
   "athletic",
 ] as const;
 
-export const FITS = ["slim", "regular", "relaxed", "oversized"] as const;
+export const FORMALITIES = [
+  "casual",
+  "smart-casual",
+  "business-casual",
+  "formal",
+] as const;
+
+export const FITS = [
+  "skinny", // Tight / second-skin (leggings, skinny jeans)
+  "slim", // Tailored close to the body
+  "regular", // Classic / standard fit
+  "relaxed", // Easy, roomy, slouchy
+  "oversized", // Exaggerated, drop-shoulder, extra volume
+  "boxy", // Wide, square torso shape (tops & jackets)
+] as const;
+
+export const SILHOUETTES = [
+  "straight", // Straight-leg pants, shift dresses, column skirts
+  "tapered", // Narrows at the ankle (joggers, carrot pants, barrel)
+  "wide-leg", // Loose from hip/thigh to hem (palazzo, wide trousers)
+  "bootcut", // Slight flare below the knee (bootcut & flare jeans)
+  "a-line", // Fitted at waist, flares out (skater dresses, A-line skirts/coats)
+] as const;
+
+export const LENGTHS = [
+  "cropped", // Midriff tops, cropped jackets, micro-minis
+  "waist", // Waist-length jackets & tops
+  "hip", // Standard tops, blazers, mini skirts/shorts
+  "knee", // Knee-length dresses, skirts, Bermuda shorts, car coats
+  "midi", // Mid-calf dresses, skirts, capris, 3/4 coats
+  "ankle", // Ankle pants, 7/8 leggings, tea-length dresses
+  "full", // Full-length trousers, maxi dresses, long coats
+] as const;
 
 export const MATERIALS = [
-  "cotton",
-  "denim",
-  "linen",
-  "wool",
-  "corduroy",
-  "leather",
-  "suede",
-  "synthetic",
-  "other",
+  "cotton", // Tees, poplin shirts, standard chinos
+  "denim", // Jeans, denim jackets & skirts
+  "linen", // Summer shirts, breezy trousers & dresses
+  "fleece", // Hoodies, sweatshirts, sweatpants, sherpa
+  "knit", // Sweaters, cardigans, ribbed tops
+  "wool", // Tailored coats, suit trousers, heavy flannels
+  "corduroy", // Corduroy pants, overshirts & jackets
+  "canvas", // Workwear jackets, heavy totes, duck pants
+  "silk-satin", // Slip dresses, blouses, formalwear
+  "nylon", // Puffers, windbreakers, track pants, activewear
+  "leather", // Smooth & pebbled leather (real or faux)
+  "suede", // Brushed suede & nubuck (real or faux)
+  "other", // Velvet, mesh, lace, sequins, etc.
 ] as const;
 
 // --------------- Weather ---------------

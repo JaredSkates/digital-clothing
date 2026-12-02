@@ -18,7 +18,9 @@ import {
   CATEGORIES,
   FITS,
   FORMALITIES,
+  LENGTHS,
   MATERIALS,
+  SILHOUETTES,
   STYLES,
 } from "../../constants/closet";
 
@@ -31,6 +33,8 @@ const closetItemFitEnum = pgEnum("closet_item_fit", FITS);
 const closetItemMaterialEnum = pgEnum("closet_item_material", MATERIALS);
 const closetItemFormalityEnum = pgEnum("closet_item_formality", FORMALITIES);
 const closetItemStyleEnum = pgEnum("closet_item_style", STYLES);
+const closetItemSilhouetteEnum = pgEnum("closet_item_silhouette", SILHOUETTES);
+const closetItemLengthEnum = pgEnum("closet_item_length", LENGTHS);
 
 // ==========================================
 // 2. Core Tables
@@ -46,8 +50,11 @@ export const ClosetItem = pgTable("ClosetItem", {
   subCategory: text("sub_category").$type<SubCategory>().notNull(),
 
   colorHex: text("color_hex").notNull(),
-  material: closetItemMaterialEnum("material").notNull(),
+  materials: closetItemMaterialEnum("material").array(2).default([]),
+  size: text("size"),
   fit: closetItemFitEnum("fit"),
+  silhouette: closetItemSilhouetteEnum("silhouette"),
+  length: closetItemLengthEnum("length"),
 
   waterResistance: integer("water_resistance")
     .$type<WeatherResistance>()
@@ -63,8 +70,6 @@ export const ClosetItem = pgTable("ClosetItem", {
     .notNull()
     .default([]),
   styles: closetItemStyleEnum("styles").array().notNull().default([]),
-
-  size: text("size"),
   warmth: integer("warmth").$type<WarmthLevel>().notNull(),
 
   wornCount: integer("worn_count").default(0).notNull(),

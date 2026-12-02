@@ -1,4 +1,4 @@
-import { CFG } from "@/config/weights";
+import { COLOR_HARMONY_CONFIG as CFG } from "@/config/weights";
 import type {
   Adjustment,
   ColorHarmonyOptions,
@@ -114,7 +114,7 @@ function getBaseScheme(
     notes.push(
       isAccent
         ? `Neutral base accented by ${chromatics[0].colorFamily}.`
-        : "Single hue with varying lightness and chroma.",
+        : "Single hue with varying lightness and chroma (monochromatic).",
     );
 
     return {
@@ -129,27 +129,31 @@ function getBaseScheme(
     const base = scoreHueDistance(gap);
 
     if (gap <= CFG.analogousMaxGap) {
-      notes.push("Colors sit close together on the wheel.");
+      notes.push("Colors sit close together on the wheel (analogous).");
       return { scheme: "analogous", base };
     }
 
     if (gap >= CFG.complementaryMinGap) {
-      notes.push("Colors sit across from each other for contrast.");
+      notes.push(
+        "Colors sit across from each other for contrast (complementary).",
+      );
       return { scheme: "complementary", base };
     }
 
-    notes.push("Multiple hues clash or compete.");
+    notes.push("Multiple hues clash or compete (busy).");
     return { scheme: "busy", base };
   }
 
   // 3. three or more hues: check the named schemes first
   if (isTriadic(clusters)) {
-    notes.push("Three colors spaced evenly around the wheel.");
+    notes.push("Three colors spaced evenly around the wheel (triadic).");
     return { scheme: "triadic", base: CFG.baseScore };
   }
 
   if (isSplitComplementary(clusters)) {
-    notes.push("One base color, plus two colors beside its complement.");
+    notes.push(
+      "One base color, plus two colors beside its complement (split-complementary).",
+    );
     return {
       scheme: "split-complementary",
       base: CFG.baseScore,
@@ -165,11 +169,11 @@ function getBaseScheme(
   const base = scoreHueDistance(maxGap);
 
   if (maxGap <= CFG.analogousMaxGap) {
-    notes.push("Colors sit close together on the wheel.");
+    notes.push("Colors sit close together on the wheel (analogous).");
     return { scheme: "analogous", base };
   }
 
-  notes.push("Multiple hues clash or compete.");
+  notes.push("Multiple hues clash or compete (busy).");
   return { scheme: "busy", base };
 }
 

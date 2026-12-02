@@ -3,11 +3,11 @@ import { FREEZING, SCORCHING } from "@/constants/closet";
 import type { ClosetItemType, Outfit, RegionValues } from "@/types";
 
 export function findTargetWarmth(feelsLike: number): number {
-  if (feelsLike >= 85) return 1;
-  if (feelsLike >= 65) return 2;
-  if (feelsLike >= 45) return 3;
-  if (feelsLike >= 30) return 4;
-  return 5;
+  if (feelsLike >= 85) return 1; // Hot (85°F+)
+  if (feelsLike >= 75) return 2; // Warm (75°F–84°F)
+  if (feelsLike >= 60) return 3; // Mild (60°F–74°F)
+  if (feelsLike >= 45) return 4; // Cool (45°F–59°F)
+  return 5; // Cold (< 45°F)
 }
 
 export function findTargetRain(rainAmount: number): number {
@@ -30,8 +30,8 @@ export function getWeatherWeights(
   windMph: number,
   feelsLike: number,
 ) {
-  const rainLevel = rainMm >= 10 ? 3 : rainMm >= 2.5 ? 2 : rainMm > 0 ? 1 : 0;
-  const windLevel = windMph >= 23 ? 2 : windMph >= 9 ? 1 : 0;
+  const rainLevel = findTargetRain(rainMm);
+  const windLevel = findTargetWind(windMph);
   const badWeather = rainLevel + windLevel;
 
   if (badWeather === 0) return { warmth: 1, rain: 0, wind: 0 };
@@ -148,7 +148,8 @@ export function getWeatherPenaltyMultiplier(
     // Penalize water-sensitive materials (wool/suede) in rain.
     const hasDelicateOuter = items.some(
       (item) =>
-        (item.material === "wool" || item.material === "suede") &&
+        (item.materials?.includes("wool") ||
+          item.materials?.includes("suede")) &&
         (item.category === "outerwear" || item.category === "footwear"),
     );
     if (hasDelicateOuter) {

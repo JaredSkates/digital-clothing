@@ -1,4 +1,12 @@
-import type { NewClosetItemType, OccasionProfile, SubCategory } from "@/types";
+import type {
+  Fit,
+  GarmentTypes,
+  Length,
+  NewClosetItemType,
+  OccasionProfile,
+  Silhouette,
+  SubCategory,
+} from "@/types";
 
 export const SUBCATEGORY_DEFAULTS: Partial<
   Record<
@@ -129,3 +137,33 @@ export const OCCASION_PRESETS: OccasionProfile[] = [
     preferredStyles: ["athletic"],
   },
 ];
+
+export const CATEGORY_ATTRIBUTES: Record<
+  GarmentTypes,
+  {
+    fits: readonly Fit[];
+    silhouettes: readonly Silhouette[];
+    lengths: readonly Length[];
+  }
+> = {
+  top: {
+    fits: ["skinny", "slim", "regular", "relaxed", "oversized", "boxy"],
+    silhouettes: [], // Hide silhouette picker for tops
+    lengths: ["cropped", "waist", "hip", "knee"],
+  },
+  bottom: {
+    fits: ["skinny", "slim", "regular", "relaxed", "oversized"],
+    silhouettes: ["straight", "tapered", "wide-leg", "bootcut", "a-line"],
+    lengths: ["cropped", "hip", "knee", "midi", "ankle", "full"],
+  },
+  onePiece: {
+    fits: ["skinny", "slim", "regular", "relaxed", "oversized"],
+    silhouettes: ["straight", "tapered", "wide-leg", "a-line"],
+    lengths: ["hip", "knee", "midi", "ankle", "full"],
+  },
+  outerwear: {
+    fits: ["slim", "regular", "relaxed", "oversized", "boxy"],
+    silhouettes: ["straight", "a-line"],
+    lengths: ["cropped", "waist", "hip", "knee", "midi", "ankle", "full"],
+  },
+};

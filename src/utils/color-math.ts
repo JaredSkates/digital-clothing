@@ -1,4 +1,4 @@
-import { CFG } from "@/config/weights";
+import { COLOR_HARMONY_CONFIG as CFG } from "@/config/weights";
 import { VIVID_CHROMA_MINIMUM } from "@/constants/closet";
 import type {
   Adjustment,
