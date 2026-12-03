@@ -1,5 +1,5 @@
 // db/schema.ts
-import {
+import type {
   OccasionProfile,
   SubCategory,
   WarmthLevel,
@@ -7,11 +7,13 @@ import {
 } from "@/types";
 import {
   integer,
+  foreignKey,
   pgEnum,
   pgTable,
   primaryKey,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import {
@@ -28,20 +30,39 @@ import {
 // 1. Enums
 // ==========================================
 
-const categoryEnum = pgEnum("category", CATEGORIES);
-const closetItemFitEnum = pgEnum("closet_item_fit", FITS);
-const closetItemMaterialEnum = pgEnum("closet_item_material", MATERIALS);
-const closetItemFormalityEnum = pgEnum("closet_item_formality", FORMALITIES);
-const closetItemStyleEnum = pgEnum("closet_item_style", STYLES);
-const closetItemSilhouetteEnum = pgEnum("closet_item_silhouette", SILHOUETTES);
-const closetItemLengthEnum = pgEnum("closet_item_length", LENGTHS);
+export const categoryEnum = pgEnum("category", CATEGORIES);
+export const closetItemFitEnum = pgEnum("closet_item_fit", FITS);
+export const closetItemMaterialEnum = pgEnum(
+  "closet_item_material",
+  MATERIALS,
+);
+export const closetItemFormalityEnum = pgEnum(
+  "closet_item_formality",
+  FORMALITIES,
+);
+export const closetItemStyleEnum = pgEnum("closet_item_style", STYLES);
+export const closetItemSilhouetteEnum = pgEnum(
+  "closet_item_silhouette",
+  SILHOUETTES,
+);
+export const closetItemLengthEnum = pgEnum("closet_item_length", LENGTHS);
 
 // ==========================================
 // 2. Core Tables
 // ==========================================
 
+export const users = pgTable("users", {
+  userId: text("user_id").primaryKey(), // Clerk user ID
+  email: text("email"), // may be null (e.g. some SSO cases)
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const ClosetItem = pgTable("ClosetItem", {
   id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.userId, { onDelete: "cascade" }),
 
   name: text("name").notNull(),
   imgUri: text("img_uri").notNull(),
@@ -78,19 +99,22 @@ export const ClosetItem = pgTable("ClosetItem", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
   deletedAt: timestamp("deleted_at"),
-});
+}, (table) => [
+  unique("ClosetItem_id_user_id_unique").on(table.id, table.userId),
+]);
 
 export const SavedOutfit = pgTable("SavedOutfit", {
   id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull().unique(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.userId, { onDelete: "cascade" }),
+  name: text("name").notNull(),
   occasion: text("occasion").$type<OccasionProfile>(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
-// export const tags = pgTable("Tags", {
-//   id: uuid("tag_id").primaryKey().defaultRandom(),
-//   tagName: text("tag_name").notNull().unique(),
-// });
+}, (table) => [
+  unique("SavedOutfit_user_id_name_unique").on(table.userId, table.name),
+  unique("SavedOutfit_id_user_id_unique").on(table.id, table.userId),
+]);
 
 // ==========================================
 // 3. Relation Tables
@@ -99,27 +123,23 @@ export const SavedOutfit = pgTable("SavedOutfit", {
 export const SavedOutfitItem = pgTable(
   "SavedOutfitItem",
   {
-    SavedOutfitId: uuid("saved_outfit_id")
+    SavedOutfitId: uuid("saved_outfit_id").notNull(),
+    ClosetItemId: uuid("closet_item_id").notNull(),
+    userId: text("user_id")
       .notNull()
-      .references(() => SavedOutfit.id, { onDelete: "cascade" }),
-    ClosetItemId: uuid("closet_item_id")
-      .notNull()
-      .references(() => ClosetItem.id, { onDelete: "cascade" }),
+      .references(() => users.userId, { onDelete: "cascade" }),
   },
   (table) => [
     primaryKey({ columns: [table.SavedOutfitId, table.ClosetItemId] }),
+    foreignKey({
+      name: "SavedOutfitItem_outfit_owner_fk",
+      columns: [table.SavedOutfitId, table.userId],
+      foreignColumns: [SavedOutfit.id, SavedOutfit.userId],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "SavedOutfitItem_closet_owner_fk",
+      columns: [table.ClosetItemId, table.userId],
+      foreignColumns: [ClosetItem.id, ClosetItem.userId],
+    }).onDelete("cascade"),
   ],
 );
-
-// export const closetItemTags = pgTable(
-//   "ClosetItemTags",
-//   {
-//     closetItemId: uuid("closet_item_id")
-//       .notNull()
-//       .references(() => ClosetItem.id, { onDelete: "cascade" }),
-//     tagId: uuid("tag_id")
-//       .notNull()
-//       .references(() => tags.id, { onDelete: "cascade" }),
-//   },
-//   (table) => [primaryKey({ columns: [table.closetItemId, table.tagId] })],
-// );
