@@ -1,5 +1,6 @@
 import { fetchClosetItems } from "@/services/api-closet";
 import type { ClosetItemType } from "@/types";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 
 export function useClosetItems() {
@@ -24,6 +25,12 @@ export function useClosetItems() {
       setLoading(false);
     }
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+    }, [reload]),
+  );
 
   return { items, loading, error, reload };
 }

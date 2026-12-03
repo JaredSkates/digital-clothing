@@ -37,7 +37,7 @@ function parseClosetItem(value: unknown): ClosetItemType {
     typeof value.colorHex !== "string" ||
     !Array.isArray(value.formalities) ||
     !Array.isArray(value.styles) ||
-    !Array.isArray(value.materials) ||
+    (value.materials !== null && !Array.isArray(value.materials)) ||
     typeof value.warmth !== "number" ||
     typeof value.windResistance !== "number" ||
     typeof value.waterResistance !== "number" ||
@@ -61,6 +61,7 @@ function parseClosetItem(value: unknown): ClosetItemType {
       ClosetItemType,
       "createdAt" | "updatedAt" | "lastWornAt" | "deletedAt"
     >),
+    materials: Array.isArray(value.materials) ? value.materials : [],
     createdAt,
     updatedAt,
     lastWornAt:
@@ -94,4 +95,46 @@ export async function createClosetItem(
   });
 
   if (!response.ok) throw await getResponseError(response);
+}
+
+export async function deleteClosetItem(id: string): Promise<void> {
+  const response = await fetch(
+    `${getClosetItemsUrl()}/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+
+  if (!response.ok) throw await getResponseError(response);
+}
+
+export type ClosetItemUpdate = Partial<
+  Omit<NewClosetItemType, "id" | "createdAt" | "updatedAt">
+>;
+
+export async function updateClosetItem(
+  id: string,
+  changes: ClosetItemUpdate,
+): Promise<ClosetItemType> {
+  const response = await fetch(
+    `${getClosetItemsUrl()}/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(changes),
+    },
+  );
+
+  if (!response.ok) throw await getResponseError(response);
+  if (response.status === 204) {
+    const updated = await getClosetItem(id);
+    if (!updated) throw new Error("The updated closet item could not be loaded.");
+    return updated;
+  }
+  return parseClosetItem(await response.json());
+}
+
+export async function getClosetItem(
+  id: string,
+): Promise<ClosetItemType | null> {
+  const items = await fetchClosetItems();
+  return items.find((item) => item.id === id) ?? null;
 }

@@ -46,15 +46,11 @@ export default function AppTabs() {
             }
           />
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="closet">
+          <NativeTabs.Trigger name="closet">
           <NativeTabs.Trigger.Label>Closet</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon
-            src={
-              <NativeTabs.Trigger.VectorIcon
-                family={Ionicons}
-                name="shirt-outline"
-              />
-            }
+            src={require("@/assets/images/tabIcons/explore.png")}
+            renderingMode="template"
           />
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="style">
@@ -111,6 +107,7 @@ export default function AppTabs() {
               accessibilityLabel="Add clothing from a photo"
               style={[
                 styles.fab,
+                styles.actionFab,
                 { backgroundColor: colors.backgroundElement },
               ]}
               onPress={handleImagePress}
@@ -124,6 +121,7 @@ export default function AppTabs() {
               accessibilityLabel="Add clothing manually"
               style={[
                 styles.fab,
+                styles.actionFab,
                 { backgroundColor: colors.backgroundElement },
               ]}
               onPress={handleImagePress}
@@ -165,5 +163,8 @@ const styles = StyleSheet.create({
   fabPressed: {
     opacity: 0.85,
     transform: [{ scale: 0.95 }],
+  },
+  actionFab: {
+    backgroundColor: "#334",
   },
 });
