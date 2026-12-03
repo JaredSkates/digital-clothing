@@ -19,6 +19,13 @@ export function isNotBannedSubCategory(
   return !profile.bannedSubCategories?.includes(item.subCategory);
 }
 
+export function isNotBannedItem(
+  item: ClosetItemType,
+  profile: OccasionProfile,
+): boolean {
+  return !profile.bannedItemIds?.includes(item.id);
+}
+
 export function matchesStyles(
   item: ClosetItemType,
   profile: OccasionProfile,

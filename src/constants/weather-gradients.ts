@@ -78,7 +78,7 @@ export const STYLES = {
     overlay: OVERLAY_WASH_LIGHT,
     iconColor: "rgba(70,95,120,0.8)",
     textColor: "rgba(58,74,90,0.9)",
-    subTextColor: "rgba(58,74,90,0.7)",
+    subTextColor: "rgba(35,48,62,0.88)",
   },
   fog: {
     Icon: CloudFog,
@@ -102,7 +102,7 @@ export const STYLES = {
     overlay: OVERLAY_WASH,
     iconColor: "rgba(60,75,90,0.8)",
     textColor: "rgba(45,58,71,0.92)",
-    subTextColor: "rgba(45,58,71,0.7)",
+    subTextColor: "rgba(32,45,58,0.88)",
   },
   clearDay: {
     Icon: Sun,
@@ -126,7 +126,7 @@ export const STYLES = {
     overlay: OVERLAY_WASH_LIGHT,
     iconColor: "rgba(70,85,105,0.85)",
     textColor: "rgba(51,64,79,0.92)",
-    subTextColor: "rgba(51,64,79,0.7)",
+    subTextColor: "rgba(35,48,62,0.88)",
   },
   fewCloudsNight: {
     Icon: CloudMoon,
@@ -142,7 +142,7 @@ export const STYLES = {
     overlay: OVERLAY_WASH_LIGHT,
     iconColor: "rgba(70,85,105,0.85)",
     textColor: "rgba(51,64,79,0.92)",
-    subTextColor: "rgba(51,64,79,0.7)",
+    subTextColor: "rgba(35,48,62,0.88)",
   },
   cloudyNight: {
     Icon: Cloud,

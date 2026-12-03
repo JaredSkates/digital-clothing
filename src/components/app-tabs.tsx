@@ -1,10 +1,12 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
-import { Pressable, StyleSheet, useColorScheme } from "react-native";
+import { ImagePlus, Shirt } from "lucide-react-native";
+import { Pressable, StyleSheet, View, useColorScheme } from "react-native";
 
 import { Colors } from "@/constants/theme";
 import { useRouter } from "expo-router";
 import { useState } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ThemedView } from "./themed-view";
 
 export default function AppTabs() {
@@ -22,28 +24,74 @@ export default function AppTabs() {
     router.push("/modal");
   };
 
+  const insets = useSafeAreaInsets();
+
   return (
     <ThemedView style={styles.container}>
       {/* Main Navbar */}
       <NativeTabs
         backgroundColor={colors.background}
+        iconColor={{ default: colors.textSecondary, selected: colors.primary }}
         indicatorColor={colors.backgroundElement}
         labelStyle={{ selected: { color: colors.text } }}
       >
         <NativeTabs.Trigger name="index">
           <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon
-            src={require("@/assets/images/tabIcons/home.png")}
-            renderingMode="template"
+            src={
+              <NativeTabs.Trigger.VectorIcon
+                family={Ionicons}
+                name="home-outline"
+              />
+            }
+          />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="closet">
+          <NativeTabs.Trigger.Label>Closet</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            src={
+              <NativeTabs.Trigger.VectorIcon
+                family={Ionicons}
+                name="shirt-outline"
+              />
+            }
+          />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="style">
+          <NativeTabs.Trigger.Label>Style</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            src={
+              <NativeTabs.Trigger.VectorIcon
+                family={Ionicons}
+                name="options-outline"
+              />
+            }
+          />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="settings">
+          <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            src={
+              <NativeTabs.Trigger.VectorIcon
+                family={Ionicons}
+                name="settings-outline"
+              />
+            }
           />
         </NativeTabs.Trigger>
       </NativeTabs>
 
       {/* Action Buttons */}
-      <ThemedView style={styles.fabContainer}>
+      <View
+        pointerEvents="box-none"
+        style={[styles.fabContainer, { bottom: insets.bottom + 20 }]}
+      >
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={isMenuOpen ? "Close add menu" : "Add clothing"}
           style={({ pressed: isPressed }) => [
             styles.fab,
+            { backgroundColor: colors.primary },
             isPressed && styles.fabPressed,
           ]}
           onPress={handleFABPress}
@@ -51,7 +99,7 @@ export default function AppTabs() {
           <Ionicons
             name={isMenuOpen ? "close" : "add"}
             size={28}
-            color="#fff"
+            color={colors.primaryText}
           />
         </Pressable>
 
@@ -59,22 +107,32 @@ export default function AppTabs() {
           <>
             {/* Action Button 1 */}
             <Pressable
-              style={[styles.fab, styles.actionFab]}
+              accessibilityRole="button"
+              accessibilityLabel="Add clothing from a photo"
+              style={[
+                styles.fab,
+                { backgroundColor: colors.backgroundElement },
+              ]}
               onPress={handleImagePress}
             >
-              <Ionicons name="image" size={25} color="#fff" />
+              <ImagePlus size={24} color={colors.primary} strokeWidth={2.5} />
             </Pressable>
 
             {/* Action Button 2 */}
             <Pressable
-              style={[styles.fab, styles.actionFab]}
-              onPress={() => console.log("Action 2")}
+              accessibilityRole="button"
+              accessibilityLabel="Add clothing manually"
+              style={[
+                styles.fab,
+                { backgroundColor: colors.backgroundElement },
+              ]}
+              onPress={handleImagePress}
             >
-              <Ionicons name="shirt" size={25} color="#fff" />
+              <Shirt size={24} color={colors.primary} strokeWidth={2.5} />
             </Pressable>
           </>
         )}
-      </ThemedView>
+      </View>
     </ThemedView>
   );
 }
@@ -86,8 +144,8 @@ const styles = StyleSheet.create({
   },
   fabContainer: {
     position: "absolute",
-    bottom: 90, // Pinned 90px from the screen bottom (above native tabs)
-    right: 20,
+    left: "50%",
+    transform: [{ translateX: -28 }],
     alignItems: "center",
     flexDirection: "column-reverse", // buttons stacked from bottom to top
     gap: 14,
@@ -96,20 +154,16 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: "#007AFF",
     justifyContent: "center",
     alignItems: "center",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4.65,
-    elevation: 8,
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 3,
   },
   fabPressed: {
     opacity: 0.85,
     transform: [{ scale: 0.95 }],
-  },
-  actionFab: {
-    backgroundColor: "#334",
   },
 });

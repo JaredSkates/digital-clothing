@@ -1,29 +1,35 @@
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import {
-  CATEGORIES,
-  Category,
-  SUB_CATEGORIES,
-  SubCategory,
-} from "@/constants/closet-item";
+import { CATEGORIES, MATERIALS, SUB_CATEGORIES } from "@/constants/closet";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import type { Category, Material, SubCategory } from "@/types";
+import { isValidHexCode } from "@/utils/color-helper";
 import { Host, Picker } from "@expo/ui";
+import { ColorPicker, Host as SwiftUIHost } from "@expo/ui/swift-ui";
 import { useState } from "react";
-import { Pressable, StyleSheet, TextInput } from "react-native";
+import { Platform, Pressable, StyleSheet, TextInput } from "react-native";
 
 type ClothingFormProps = {
+  colorHex: string;
+  onColorChange: (colorHex: string) => void;
   onSubmit: (values: {
     name: string;
     category: Category;
     subCategory: SubCategory;
+    colorHex: string;
+    material: Material;
   }) => void;
   isSubmitting?: boolean;
+  errorMessage?: string | null;
 };
 
 export default function ClothingForm({
+  colorHex,
+  onColorChange,
   onSubmit,
   isSubmitting,
+  errorMessage,
 }: ClothingFormProps) {
   const theme = useTheme();
 
@@ -31,15 +37,26 @@ export default function ClothingForm({
   const [name, setName] = useState("");
   const [category, setCategory] = useState<Category | "">("");
   const [subCategory, setSubCategory] = useState<SubCategory | "">("");
+  const [material, setMaterial] = useState<Material>("other");
   const subCategories = category ? SUB_CATEGORIES[category] : [];
 
-  // Basic validation: ensure user typed a name and selected a category
   const canSubmit =
-    name.trim() !== "" && category !== "" && subCategory !== "";
+    name.trim() !== "" &&
+    category !== "" &&
+    subCategory !== "" &&
+    isValidHexCode(colorHex);
 
   const handleSubmit = () => {
     if (!canSubmit || !category || !subCategory) return;
-    onSubmit({ name, category, subCategory });
+    onSubmit({
+      name: name.trim(),
+      category,
+      subCategory,
+      colorHex: colorHex.trim().startsWith("#")
+        ? colorHex.trim()
+        : `#${colorHex.trim()}`,
+      material,
+    });
   };
 
   return (
@@ -79,11 +96,7 @@ export default function ClothingForm({
           >
             <Picker.Item label="Select a category" value="" />
             {CATEGORIES.map((cat) => (
-              <Picker.Item
-                key={cat.value}
-                label={cat.label}
-                value={cat.value}
-              />
+              <Picker.Item key={cat} label={cat} value={cat} />
             ))}
           </Picker>
         </Host>
@@ -100,10 +113,89 @@ export default function ClothingForm({
           >
             <Picker.Item label="Select a type" value="" />
             {subCategories.map((type) => (
+              <Picker.Item key={type} label={type} value={type} />
+            ))}
+          </Picker>
+        </Host>
+      </ThemedView>
+
+      <ThemedView style={styles.colorSection}>
+        <ThemedText type="smallBold" themeColor="textSecondary">
+          Color
+        </ThemedText>
+        <ThemedView style={styles.colorInputRow}>
+          <ThemedView
+            style={[
+              styles.colorPreview,
+              {
+                backgroundColor: isValidHexCode(colorHex)
+                  ? colorHex.startsWith("#")
+                    ? colorHex
+                    : `#${colorHex}`
+                  : theme.backgroundElement,
+                borderColor: theme.textSecondary,
+              },
+            ]}
+          />
+          {Platform.OS === "ios" ? (
+            <SwiftUIHost
+              matchContents={{ vertical: true }}
+              style={styles.nativeColorPicker}
+            >
+              <ColorPicker
+                label="Choose color"
+                supportsOpacity={false}
+                selection={
+                  isValidHexCode(colorHex)
+                    ? colorHex.startsWith("#")
+                      ? colorHex
+                      : `#${colorHex}`
+                    : "#FFFFFF"
+                }
+                onSelectionChange={onColorChange}
+              />
+            </SwiftUIHost>
+          ) : (
+            <TextInput
+              style={[
+                styles.input,
+                styles.colorInput,
+                {
+                  backgroundColor: theme.backgroundElement,
+                  borderColor: theme.textSecondary,
+                  color: theme.text,
+                },
+              ]}
+              placeholder="Tap the photo or enter a code"
+              placeholderTextColor={theme.textSecondary}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={7}
+              value={colorHex}
+              onChangeText={onColorChange}
+            />
+          )}
+        </ThemedView>
+      </ThemedView>
+
+      <ThemedView style={styles.row}>
+        <ThemedText type="smallBold" themeColor="textSecondary">
+          Material
+        </ThemedText>
+        <Host matchContents ignoreSafeArea="all">
+          <Picker
+            selectedValue={material}
+            onValueChange={(val) => setMaterial(val as Material)}
+          >
+            {MATERIALS.map((value) => (
               <Picker.Item
-                key={type.value}
-                label={type.label}
-                value={type.value}
+                key={value}
+                label={
+                  value === "other"
+                    ? "Other (default)"
+                    : value.charAt(0).toUpperCase() + value.slice(1)
+                }
+                value={value}
               />
             ))}
           </Picker>
@@ -128,6 +220,11 @@ export default function ClothingForm({
           </ThemedText>
         </ThemedView>
       </Pressable>
+      {errorMessage ? (
+        <ThemedText type="small" style={styles.error}>
+          {errorMessage}
+        </ThemedText>
+      ) : null}
     </ThemedView>
   );
 }
@@ -145,10 +242,29 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: Spacing.two,
   },
+  colorSection: { gap: Spacing.two },
+  colorInputRow: {
+    flexDirection: "row",
+    gap: Spacing.two,
+    alignItems: "center",
+  },
+  colorPreview: {
+    width: 40,
+    height: 40,
+    borderRadius: Spacing.two,
+    borderWidth: 1,
+  },
+  colorInput: {
+    flex: 1,
+  },
+  nativeColorPicker: {
+    flex: 1,
+  },
   submit: {
     alignItems: "center",
     paddingVertical: Spacing.three,
     borderRadius: Spacing.three,
   },
   pressed: { opacity: 0.7 },
+  error: { color: "#D92D20" },
 });

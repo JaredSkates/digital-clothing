@@ -1,30 +1,50 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import ClothingForm from "@/components/clothing-form";
 import { ThemedView } from "@/components/themed-view";
 import ImageUploader from "@/components/upload";
-import { Category, SubCategory } from "@/constants/closet-item";
+import { SUBCATEGORY_DEFAULTS } from "@/constants/presets";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { useImagePicker } from "@/hooks/use-img-picker";
 import { useTheme } from "@/hooks/use-theme";
-import { NewClosetItemType } from "@/lib/db/schema";
+import { createClosetItem } from "@/services/api-closet";
+import type {
+  Category,
+  Material,
+  NewClosetItemType,
+  SubCategory,
+} from "@/types";
 
 export default function ModalScreen() {
   const router = useRouter();
   const theme = useTheme();
 
   // Hook handles the local image state completely
-  const { localImgUri, selectImage, takePhoto } = useImagePicker();
+  const {
+    localImgUri,
+    colorSampler,
+    isPreparingColorSampler,
+    selectImage,
+    takePhoto,
+  } = useImagePicker();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [colorHex, setColorHex] = useState("");
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setColorHex("");
+  }, [localImgUri]);
 
   const saveItem = async (formValues: {
     name: string;
     category: Category;
     subCategory: SubCategory;
+    colorHex: string;
+    material: Material;
   }) => {
     if (!localImgUri) return;
 
@@ -36,16 +56,22 @@ export default function ModalScreen() {
       const publicS3Url = localImgUri; // Temporary placeholder until S3 is integrated
 
       const payload: NewClosetItemType = {
+        ...SUBCATEGORY_DEFAULTS[formValues.subCategory],
         name: formValues.name,
         category: formValues.category,
         subCategory: formValues.subCategory,
+        colorHex: formValues.colorHex,
+        materials: [formValues.material],
+        warmth: SUBCATEGORY_DEFAULTS[formValues.subCategory]?.warmth ?? 1,
         imgUri: publicS3Url,
       };
 
-      console.log("Ready for API/DB:", payload);
+      await createClosetItem(payload);
       router.back();
     } catch (error) {
-      console.error("Save failed:", error);
+      setSaveError(
+        error instanceof Error ? error.message : "Unable to save this item.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -70,12 +96,21 @@ export default function ModalScreen() {
         >
           <ImageUploader
             image={localImgUri}
+            colorSampler={colorSampler}
+            isPreparingColorSampler={isPreparingColorSampler}
             onSelectImage={selectImage}
             onTakePhoto={takePhoto}
+            onPickColor={setColorHex}
           />
 
           {localImgUri && (
-            <ClothingForm onSubmit={saveItem} isSubmitting={isSubmitting} />
+            <ClothingForm
+              colorHex={colorHex}
+              onColorChange={setColorHex}
+              onSubmit={saveItem}
+              isSubmitting={isSubmitting}
+              errorMessage={saveError}
+            />
           )}
         </ScrollView>
       </SafeAreaView>

@@ -37,7 +37,8 @@
       "expo-location",
       "@react-native-vector-icons/ionicons",
       "expo-image",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,
