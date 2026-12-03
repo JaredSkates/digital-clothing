@@ -1,6 +1,6 @@
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { CATEGORIES, Category } from "@/constants/clothing";
+import { CATEGORIES, CATEGORY_LABELS, Category } from "@/constants/clothing";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { ClothingFormProps } from "@/types/clothing";
@@ -49,8 +49,12 @@ export default function ClothingForm({ onSubmit }: ClothingFormProps) {
         <Host matchContents ignoreSafeArea="all">
           <Picker selectedValue={category} onValueChange={setCategory}>
             <Picker.Item label="Select a category" value="" />
-            {CATEGORIES.map((category) => (
-              <Picker.Item key={category} label={category} value={category} />
+            {CATEGORIES.map((option) => (
+              <Picker.Item
+                key={option}
+                label={CATEGORY_LABELS[option]}
+                value={option}
+              />
             ))}
           </Picker>
         </Host>

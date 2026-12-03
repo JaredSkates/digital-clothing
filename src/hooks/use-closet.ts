@@ -9,33 +9,24 @@ export function useCloset() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Runs every time the screen comes into focus, so a new item saved in the
-  // modal shows up as soon as you land back on the Closet tab.
+  const reload = useCallback(async () => {
+    try {
+      setError(null);
+      setItems(await getClosetItems());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load closet");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Runs every time the screen comes into focus, so a new, edited or deleted item
+  // shows up as soon as you land back on the Closet tab.
   useFocusEffect(
     useCallback(() => {
-      let cancelled = false;
-
-      const load = async () => {
-        try {
-          setError(null);
-          const data = await getClosetItems();
-          if (!cancelled) setItems(data);
-        } catch (e) {
-          if (!cancelled) {
-            setError(e instanceof Error ? e.message : "Failed to load closet");
-          }
-        } finally {
-          if (!cancelled) setLoading(false);
-        }
-      };
-
-      load();
-
-      return () => {
-        cancelled = true;
-      };
-    }, []),
+      reload();
+    }, [reload]),
   );
 
-  return { items, loading, error };
+  return { items, loading, error, reload };
 }
