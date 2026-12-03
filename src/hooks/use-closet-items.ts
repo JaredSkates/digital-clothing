@@ -1,0 +1,29 @@
+import { fetchClosetItems } from "@/services/api-closet";
+import type { ClosetItemType } from "@/types";
+import { useCallback, useState } from "react";
+
+export function useClosetItems() {
+  const [items, setItems] = useState<ClosetItemType[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const reload = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      setItems(await fetchClosetItems());
+    } catch (reason) {
+      setItems([]);
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Unable to load your closet.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  return { items, loading, error, reload };
+}

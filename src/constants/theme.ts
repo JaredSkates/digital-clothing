@@ -10,9 +10,9 @@ import { Platform } from "react-native";
 export const Colors = {
   light: {
     text: "#000000",
-    background: "#ffffff",
-    backgroundElement: "#F0F0F3",
-    backgroundSelected: "#E0E1E6",
+    background: "#f9f8f3",
+    backgroundElement: "#FFFFFF",
+    backgroundSelected: "#ecebe3",
     textSecondary: "#60646C",
     primary: "#3c87f7",
     primaryText: "#ffffff",

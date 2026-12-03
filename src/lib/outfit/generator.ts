@@ -11,6 +11,7 @@ import {
   getOuterwearOptions,
   groupByCategory,
   hasRequiredItems,
+  isNotBannedItem,
   isNotBannedSubCategory,
   matchesFormality,
   matchesStyles,
@@ -29,6 +30,7 @@ export function filterEligibleItems(
   return items.filter(
     (item) =>
       isNotBannedSubCategory(item, occasion) &&
+      isNotBannedItem(item, occasion) &&
       matchesFormality(item, occasion) &&
       matchesStyles(item, occasion),
   );

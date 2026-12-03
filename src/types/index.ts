@@ -78,10 +78,11 @@ export type OccasionType =
   | "gym";
 
 export type OccasionProfile = {
-  id: OccasionType;
+  id: string;
   name: string;
   strict?: boolean; // when true, preferredFormalities & preferredStyles act as hard filters
   bannedSubCategories: SubCategory[];
+  bannedItemIds?: string[];
   preferredFormalities: Formality[];
   preferredStyles: Style[];
 };

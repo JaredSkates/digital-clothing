@@ -43,7 +43,7 @@ example
 /ios
 /android
 
-/test-reports
-
-/src/lib/outfit/tests
-/vitest.config.**
+/src/lib/outfit/tests/*
+!/src/lib/outfit/tests/occasion-score.test.ts
+/vitest.config.*
+!/vitest.config.mts
