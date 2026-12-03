@@ -3,8 +3,12 @@
 # dependencies
 node_modules/
 
+# kiro
+.kiro
+
 # Expo
 .expo/
+.expo-shared/
 dist/
 web-build/
 expo-env.d.ts
@@ -25,10 +29,27 @@ expo-env.d.ts
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+*.log
+logs/
 
 # macOS
 .DS_Store
 *.pem
+
+# local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# test and build caches
+coverage/
+.turbo/
+
+# Drizzle
+# Keep SQL migrations and drizzle/meta snapshots in version control.
+drizzle/.tmp/
+drizzle/*.log
+/drizzle/*
 
 # local env files
 .env*.local
