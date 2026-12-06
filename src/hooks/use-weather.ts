@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { fetchWeather } from "@/api/api-weather";
+import { fetchWeather } from "@/api/weather";
 import { ForecastDetails } from "@/types/weather";
 
 export function useWeather(latitude?: number, longitude?: number) {
