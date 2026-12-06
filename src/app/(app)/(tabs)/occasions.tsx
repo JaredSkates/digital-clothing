@@ -203,7 +203,7 @@ function CollapsibleSection({
   );
 }
 
-export default function StyleScreen() {
+export default function OccasionScreen() {
   const theme = useTheme();
   const {
     items,
@@ -377,7 +377,7 @@ export default function StyleScreen() {
               numberOfLines={1}
               style={styles.title}
             >
-              {selectedProfile?.name ?? "Style"}
+              {selectedProfile?.name ?? "Occasion"}
             </ThemedText>
             <ThemedText themeColor="textSecondary">
               {selectedProfile

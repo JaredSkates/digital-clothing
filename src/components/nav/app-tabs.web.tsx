@@ -25,6 +25,9 @@ export default function AppTabs() {
           <TabTrigger name="closet" href="/closet" asChild>
             <TabButton>Closet</TabButton>
           </TabTrigger>
+          <TabTrigger name="occasions" href="/occasions" asChild>
+            <TabButton>Occasions</TabButton>
+          </TabTrigger>
         </CustomTabList>
       </TabList>
     </Tabs>

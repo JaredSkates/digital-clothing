@@ -53,13 +53,13 @@ export default function AppTabs() {
             renderingMode="template"
           />
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="style">
-          <NativeTabs.Trigger.Label>Style</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger name="occasions">
+          <NativeTabs.Trigger.Label>Occasions</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon
             src={
               <NativeTabs.Trigger.VectorIcon
                 family={Ionicons}
-                name="options-outline"
+                name="calendar-outline"
               />
             }
           />
