@@ -1,4 +1,3 @@
-import * as Location from "expo-location";
 import { useFocusEffect } from "expo-router";
 import {
   useCallback,
@@ -34,7 +33,7 @@ import { BottomTabInset, Spacing } from "@/constants/theme";
 import { useClosetItems } from "@/hooks/use-closet-items";
 import { useOccasionProfiles } from "@/hooks/use-occasion-profiles";
 import { useTheme } from "@/hooks/use-theme";
-import { useWeather } from "@/hooks/use-weather";
+import { useCurrentWeather } from "@/providers/weather-provider";
 import type { WeatherReport } from "@/types/weather";
 import Ionicons from "@react-native-vector-icons/ionicons";
 
@@ -115,11 +114,6 @@ function FadeSlideIn({ children }: { children: ReactNode }) {
 export default function HomeScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const [coords, setCoords] = useState<{
-    latitude: number;
-    longitude: number;
-  } | null>(null);
-  const [locationName, setLocationName] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [selectedOccasionId, setSelectedOccasionId] = useState("everyday");
   const { items, loading, error, reload } = useClosetItems();
@@ -131,9 +125,10 @@ export default function HomeScreen() {
     null;
   const {
     weather,
+    locationName,
     loading: weatherLoading,
     error: weatherError,
-  } = useWeather(coords?.latitude, coords?.longitude);
+  } = useCurrentWeather();
 
   useFocusEffect(
     useCallback(() => {
@@ -141,23 +136,6 @@ export default function HomeScreen() {
       void reloadOccasionProfiles();
     }, [reload, reloadOccasionProfiles]),
   );
-
-  useEffect(() => {
-    async function getLocation() {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") return;
-
-      const { coords: locationCoords } = await Location.getCurrentPositionAsync(
-        {},
-      );
-      const [place] = await Location.reverseGeocodeAsync(locationCoords);
-
-      setCoords(locationCoords);
-      setLocationName([place?.city, place?.region].filter(Boolean).join(", "));
-    }
-
-    void getLocation();
-  }, []);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);

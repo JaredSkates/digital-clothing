@@ -38,7 +38,7 @@ export type WeatherResistance =
 
 export type ClosetItemType = typeof ClosetItem.$inferSelect;
 export type CreateClosetItemInput = Omit<
-  ClosetItemType,
+  typeof ClosetItem.$inferInsert,
   | "id"
   | "userId"
   | "createdAt"

@@ -1,5 +1,5 @@
 /**
- * Client-safe helper for the authenticated API routes.
+ * Client-side transport shared by API service modules.
  *
  * This module runs in the client bundle. It must not import the DB client or
  * server services — those pull in the Neon connection string and

@@ -1,5 +1,5 @@
 import { CATEGORIES } from "@/constants/closet";
-import { authenticatedFetch, type GetToken } from "@/lib/api";
+import { authenticatedFetch, type GetToken } from "@/services/api";
 import type {
   ClosetItemType,
   ClosetItemUpdate,
