@@ -12,8 +12,9 @@ import type {
   OccasionProfile,
   SubCategory,
 } from "@/types";
+import Ionicons from "@react-native-vector-icons/ionicons";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Pressable,
   ScrollView,
@@ -23,6 +24,20 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+const DANGER = "#D64545";
+
+// One-tap ideas shown while adding.
+const SUGGESTED_OCCASIONS = [
+  "Brunch",
+  "Wedding",
+  "Travel",
+  "Concert",
+  "Errands",
+  "Weekend",
+  "Night out",
+  "Church",
+];
 
 function displayLabel(value: string) {
   return value
@@ -36,6 +51,7 @@ function toggleValue<T extends string>(values: T[], value: T): T[] {
     : [...values, value];
 }
 
+// only used to pick the occasion you're editing.
 function ChoiceChip({
   label,
   selected,
@@ -71,6 +87,122 @@ function ChoiceChip({
   );
 }
 
+// Soft tinted chip for preferences. "avoid" is red
+function SelectChip({
+  label,
+  selected,
+  variant = "prefer",
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  variant?: "prefer" | "avoid";
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const accent = variant === "avoid" ? DANGER : theme.selection;
+
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: selected }}
+      accessibilityLabel={
+        variant === "avoid" && selected ? `${label}, avoided` : label
+      }
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.chip,
+        styles.chipRow,
+        selected
+          ? { backgroundColor: `${accent}1A`, borderColor: accent }
+          : {
+              backgroundColor: "transparent",
+              borderColor: theme.backgroundForeground,
+            },
+        pressed && styles.pressed,
+      ]}
+    >
+      {selected ? (
+        <Ionicons
+          name={variant === "avoid" ? "close" : "checkmark"}
+          size={14}
+          color={accent}
+        />
+      ) : null}
+      <ThemedText
+        type="small"
+        style={
+          selected
+            ? {
+                color: accent,
+                textDecorationLine:
+                  variant === "avoid" ? "line-through" : "none",
+              }
+            : undefined
+        }
+      >
+        {label}
+      </ThemedText>
+    </Pressable>
+  );
+}
+
+function Divider() {
+  const theme = useTheme();
+  return (
+    <View
+      style={[styles.divider, { backgroundColor: theme.backgroundForeground }]}
+    />
+  );
+}
+
+function CollapsibleSection({
+  title,
+  count,
+  defaultOpen,
+  children,
+}: {
+  title: string;
+  count: number;
+  defaultOpen: boolean;
+  children: ReactNode;
+}) {
+  const theme = useTheme();
+  const [open, setOpen] = useState(defaultOpen);
+
+  return (
+    <View style={styles.sectionBody}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={count > 0 ? `${title}, ${count} selected` : title}
+        onPress={() => setOpen((v) => !v)}
+        style={({ pressed }) => [
+          styles.sectionHeader,
+          pressed && styles.pressed,
+        ]}
+      >
+        <View style={styles.sectionTitleRow}>
+          <ThemedText type="smallBold">{title}</ThemedText>
+          {count > 0 ? (
+            <View style={[styles.countBadge, { backgroundColor: DANGER }]}>
+              <ThemedText type="small" style={styles.countText}>
+                {count}
+              </ThemedText>
+            </View>
+          ) : null}
+        </View>
+        <Ionicons
+          name={open ? "chevron-up" : "chevron-down"}
+          size={18}
+          color={theme.textSecondary}
+        />
+      </Pressable>
+      {open ? children : null}
+    </View>
+  );
+}
+
 export default function StyleScreen() {
   const theme = useTheme();
   const {
@@ -83,6 +215,9 @@ export default function StyleScreen() {
     useOccasionProfiles();
   const [selectedId, setSelectedId] = useState("everyday");
   const [newName, setNewName] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [copyCurrent, setCopyCurrent] = useState(false);
+  const stripRef = useRef<ScrollView>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -118,21 +253,47 @@ export default function StyleScreen() {
     [profiles, save, selectedProfile],
   );
 
-  const createProfile = async () => {
-    const name = newName.trim();
+  const suggestions = useMemo(
+    () =>
+      SUGGESTED_OCCASIONS.filter(
+        (name) =>
+          !profiles.some((p) => p.name.toLowerCase() === name.toLowerCase()),
+      ),
+    [profiles],
+  );
+
+  // Pass a name to create straight from a suggestion; otherwise uses the field.
+  const createProfile = async (suggested?: string) => {
+    const name = (suggested ?? newName).trim();
     if (!name) return;
+
+    // Typing a name that already exists just opens it instead of duplicating.
+    const existing = profiles.find(
+      (p) => p.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (existing) {
+      setSelectedId(existing.id);
+      setNewName("");
+      setAdding(false);
+      return;
+    }
+
+    const source = copyCurrent ? selectedProfile : undefined;
     const profile: OccasionProfile = {
       id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       name,
-      strict: false,
-      bannedSubCategories: [],
-      bannedItemIds: [],
-      preferredFormalities: [],
-      preferredStyles: [],
+      strict: source?.strict ?? false,
+      bannedSubCategories: [...(source?.bannedSubCategories ?? [])],
+      bannedItemIds: [...(source?.bannedItemIds ?? [])],
+      preferredFormalities: [...(source?.preferredFormalities ?? [])],
+      preferredStyles: [...(source?.preferredStyles ?? [])],
     };
     if (await save([...profiles, profile])) {
       setSelectedId(profile.id);
       setNewName("");
+      setAdding(false);
+      setCopyCurrent(false);
+      setTimeout(() => stripRef.current?.scrollToEnd({ animated: true }), 150);
     }
   };
 
@@ -192,6 +353,12 @@ export default function StyleScreen() {
     });
   };
 
+  const isPreset = selectedProfile
+    ? defaultsById.has(selectedProfile.id)
+    : false;
+  const bannedTypeCount = selectedProfile?.bannedSubCategories.length ?? 0;
+  const bannedItemCount = selectedProfile?.bannedItemIds?.length ?? 0;
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView edges={["top"]} style={styles.safeArea}>
@@ -199,75 +366,198 @@ export default function StyleScreen() {
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          stickyHeaderIndices={[1]}
         >
           <View style={styles.header}>
             <ThemedText type="small" themeColor="textSecondary">
-              MAKE IT YOURS
+              OCCASION PROFILE
             </ThemedText>
-            <ThemedText style={styles.title}>Style</ThemedText>
+            <ThemedText
+              accessibilityRole="header"
+              numberOfLines={1}
+              style={styles.title}
+            >
+              {selectedProfile?.name ?? "Style"}
+            </ThemedText>
             <ThemedText themeColor="textSecondary">
-              Set the rules and preferences for each occasion.
+              {selectedProfile
+                ? `The rules and preferences used when picking outfits for ${selectedProfile.name}.`
+                : "Set the rules and preferences for each occasion."}
             </ThemedText>
           </View>
 
-          <ThemedView
-            type="backgroundCard"
-            style={[styles.panel, styles.shadow]}
-          >
-            <ThemedText type="smallBold">Your occasions</ThemedText>
-            <View style={styles.chipList}>
-              {profiles.map((profile) => (
-                <ChoiceChip
-                  key={profile.id}
-                  label={profile.name}
-                  selected={selectedProfile?.id === profile.id}
-                  onPress={() => setSelectedId(profile.id)}
-                />
-              ))}
-            </View>
-            <View style={styles.createRow}>
-              <TextInput
-                accessibilityLabel="New occasion name"
-                onChangeText={setNewName}
-                onSubmitEditing={() => void createProfile()}
-                placeholder="Add an occasion"
-                placeholderTextColor={theme.textSecondary}
-                returnKeyType="done"
+          {/* Sticky: always shows which occasion you're editing */}
+          <View style={[styles.strip, { backgroundColor: theme.background }]}>
+            <View style={styles.stripRow}>
+              <ScrollView
+                ref={stripRef}
+                style={styles.stripScroll}
+                horizontal
+                keyboardShouldPersistTaps="handled"
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.stripContent}
+              >
+                {profiles.map((profile) => (
+                  <ChoiceChip
+                    key={profile.id}
+                    label={profile.name}
+                    selected={selectedProfile?.id === profile.id}
+                    onPress={() => setSelectedId(profile.id)}
+                  />
+                ))}
+              </ScrollView>
+
+              {/* Pinned outside the scroller so it's always visible */}
+              <View
                 style={[
-                  styles.input,
-                  {
-                    borderColor: theme.backgroundForeground,
-                    color: theme.text,
-                  },
+                  styles.stripDivider,
+                  { backgroundColor: theme.backgroundForeground },
                 ]}
-                value={newName}
               />
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Create occasion"
-                disabled={!newName.trim()}
-                onPress={() => void createProfile()}
+                accessibilityLabel="New occasion"
+                accessibilityState={{ expanded: adding }}
+                onPress={() => setAdding((v) => !v)}
                 style={({ pressed }) => [
-                  styles.createButton,
+                  styles.chip,
+                  styles.chipRow,
+                  styles.newButton,
                   {
-                    backgroundColor: newName.trim()
-                      ? theme.primary
-                      : theme.backgroundForeground,
+                    borderColor: theme.selection,
+                    backgroundColor: adding
+                      ? `${theme.selection}1A`
+                      : theme.background,
                   },
                   pressed && styles.pressed,
                 ]}
               >
-                <ThemedText
-                  type="smallBold"
-                  themeColor={
-                    newName.trim() ? "primaryText" : "textSecondary"
-                  }
-                >
-                  Add
+                <Ionicons
+                  name={adding ? "close" : "add"}
+                  size={16}
+                  color={theme.selection}
+                />
+                <ThemedText type="small" style={{ color: theme.selection }}>
+                  New
                 </ThemedText>
               </Pressable>
             </View>
-          </ThemedView>
+          </View>
+
+          {adding ? (
+            <ThemedView
+              type="backgroundCard"
+              style={[styles.panel, styles.shadow]}
+            >
+              <ThemedText type="smallBold">New occasion</ThemedText>
+
+              <View style={styles.createRow}>
+                <TextInput
+                  accessibilityLabel="New occasion name"
+                  autoFocus
+                  onChangeText={setNewName}
+                  onSubmitEditing={() => void createProfile()}
+                  placeholder="Name your occasion"
+                  placeholderTextColor={theme.textSecondary}
+                  returnKeyType="done"
+                  style={[
+                    styles.input,
+                    {
+                      borderColor: theme.backgroundForeground,
+                      color: theme.text,
+                    },
+                  ]}
+                  value={newName}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Create occasion"
+                  disabled={!newName.trim()}
+                  onPress={() => void createProfile()}
+                  style={({ pressed }) => [
+                    styles.createButton,
+                    {
+                      backgroundColor: newName.trim()
+                        ? theme.primary
+                        : theme.backgroundForeground,
+                    },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <ThemedText
+                    type="smallBold"
+                    themeColor={
+                      newName.trim() ? "primaryText" : "textSecondary"
+                    }
+                  >
+                    Add
+                  </ThemedText>
+                </Pressable>
+              </View>
+
+              {suggestions.length > 0 ? (
+                <View style={styles.suggestionBlock}>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Or tap one to add it
+                  </ThemedText>
+                  <ScrollView
+                    horizontal
+                    keyboardShouldPersistTaps="handled"
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.suggestionRow}
+                  >
+                    {suggestions.map((name) => (
+                      <Pressable
+                        key={name}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Add ${name}`}
+                        onPress={() => void createProfile(name)}
+                        style={({ pressed }) => [
+                          styles.chip,
+                          styles.chipRow,
+                          { borderColor: theme.backgroundForeground },
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <Ionicons
+                          name="add"
+                          size={14}
+                          color={theme.textSecondary}
+                        />
+                        <ThemedText type="small">{name}</ThemedText>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                </View>
+              ) : null}
+
+              {selectedProfile ? (
+                <>
+                  <Divider />
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: copyCurrent }}
+                    onPress={() => setCopyCurrent((v) => !v)}
+                    style={({ pressed }) => [
+                      styles.copyRow,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Ionicons
+                      name={copyCurrent ? "checkbox" : "square-outline"}
+                      size={20}
+                      color={
+                        copyCurrent ? theme.selection : theme.textSecondary
+                      }
+                    />
+                    <ThemedText type="small">
+                      {`Start with ${selectedProfile.name}'s settings`}
+                    </ThemedText>
+                  </Pressable>
+                </>
+              ) : null}
+            </ThemedView>
+          ) : null}
 
           {loading ? (
             <ThemedView
@@ -305,51 +595,84 @@ export default function StyleScreen() {
             </ThemedView>
           ) : selectedProfile ? (
             <>
+              {/* Editing card */}
               <ThemedView
                 type="backgroundCard"
                 style={[styles.panel, styles.shadow]}
               >
                 <View style={styles.panelHeader}>
                   <View style={styles.panelTitle}>
-                    <ThemedText type="smallBold">
-                      {selectedProfile.name}
-                    </ThemedText>
-                    <ThemedText type="small" themeColor="textSecondary">
-                      Saved on this device
-                    </ThemedText>
+                    <ThemedText type="smallBold">Profile settings</ThemedText>
+                    <View style={styles.savedRow}>
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={14}
+                        color={theme.textSecondary}
+                      />
+                      <ThemedText type="small" themeColor="textSecondary">
+                        Saved on this device
+                      </ThemedText>
+                    </View>
                   </View>
                   <Pressable
                     accessibilityRole="button"
+                    accessibilityLabel={
+                      isPreset ? "Reset to defaults" : "Delete occasion"
+                    }
                     onPress={() => void resetSelected()}
-                    style={({ pressed }) => pressed && styles.pressed}
+                    style={({ pressed }) => [
+                      styles.smallButton,
+                      {
+                        borderColor: isPreset
+                          ? theme.backgroundForeground
+                          : DANGER,
+                      },
+                      pressed && styles.pressed,
+                    ]}
                   >
-                    <ThemedText type="smallBold" themeColor="text">
-                      {defaultsById.has(selectedProfile.id)
-                        ? "Reset"
-                        : "Delete"}
+                    <Ionicons
+                      name={isPreset ? "refresh" : "trash-outline"}
+                      size={14}
+                      color={isPreset ? theme.textSecondary : DANGER}
+                    />
+                    <ThemedText
+                      type="small"
+                      style={{
+                        color: isPreset ? theme.textSecondary : DANGER,
+                      }}
+                    >
+                      {isPreset ? "Reset" : "Delete"}
                     </ThemedText>
                   </Pressable>
                 </View>
 
-                <TextInput
-                  accessibilityLabel="Occasion name"
-                  defaultValue={selectedProfile.name}
-                  onEndEditing={(event) => {
-                    const name = event.nativeEvent.text.trim();
-                    if (name && name !== selectedProfile.name) {
-                      void updateSelected({ name });
-                    }
-                  }}
-                  placeholder="Occasion name"
-                  placeholderTextColor={theme.textSecondary}
-                  style={[
-                    styles.input,
-                    {
-                      borderColor: theme.backgroundForeground,
-                      color: theme.text,
-                    },
-                  ]}
-                />
+                <View style={styles.field}>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Name
+                  </ThemedText>
+                  <TextInput
+                    accessibilityLabel="Occasion name"
+                    defaultValue={selectedProfile.name}
+                    key={selectedProfile.id}
+                    onEndEditing={(event) => {
+                      const name = event.nativeEvent.text.trim();
+                      if (name && name !== selectedProfile.name) {
+                        void updateSelected({ name });
+                      }
+                    }}
+                    placeholder="Occasion name"
+                    placeholderTextColor={theme.textSecondary}
+                    style={[
+                      styles.input,
+                      {
+                        borderColor: theme.backgroundForeground,
+                        color: theme.text,
+                      },
+                    ]}
+                  />
+                </View>
+
+                <Divider />
 
                 <View style={styles.switchRow}>
                   <View style={styles.panelTitle}>
@@ -367,17 +690,20 @@ export default function StyleScreen() {
                 </View>
               </ThemedView>
 
+              {/* Preferences */}
               <ThemedView
                 type="backgroundCard"
                 style={[styles.panel, styles.shadow]}
               >
                 <ThemedText type="smallBold">Preferred styles</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  Outfit scoring will favor these styles.
+                  {selectedProfile.preferredStyles.length === 0
+                    ? "None selected, so any style is fine. Pick a few for stronger matches."
+                    : "Outfit scoring will favor these styles."}
                 </ThemedText>
                 <View style={styles.chipList}>
                   {STYLES.map((style) => (
-                    <ChoiceChip
+                    <SelectChip
                       key={style}
                       label={displayLabel(style)}
                       selected={selectedProfile.preferredStyles.includes(style)}
@@ -386,10 +712,12 @@ export default function StyleScreen() {
                   ))}
                 </View>
 
+                <Divider />
+
                 <ThemedText type="smallBold">Preferred formality</ThemedText>
                 <View style={styles.chipList}>
                   {FORMALITIES.map((formality) => (
-                    <ChoiceChip
+                    <SelectChip
                       key={formality}
                       label={displayLabel(formality)}
                       selected={selectedProfile.preferredFormalities.includes(
@@ -401,97 +729,152 @@ export default function StyleScreen() {
                 </View>
               </ThemedView>
 
+              {/* Avoid garment types: collapsed unless something is set */}
               <ThemedView
                 type="backgroundCard"
                 style={[styles.panel, styles.shadow]}
               >
-                <ThemedText type="smallBold">Avoid garment types</ThemedText>
-                {closetLoading ? (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    Loading garment types…
-                  </ThemedText>
-                ) : closetError ? (
-                  <View style={styles.closetError}>
+                <CollapsibleSection
+                  key={`types-${selectedProfile.id}`}
+                  title="Avoid garment types"
+                  count={bannedTypeCount}
+                  defaultOpen={bannedTypeCount > 0}
+                >
+                  {closetLoading ? (
                     <ThemedText type="small" themeColor="textSecondary">
-                      Garment types couldn’t be loaded.
+                      Loading garment types…
                     </ThemedText>
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => void reloadCloset()}
-                      style={({ pressed }) => pressed && styles.pressed}
-                    >
-                      <ThemedText type="smallBold" themeColor="text">
-                        Try again
+                  ) : closetError ? (
+                    <View style={styles.closetError}>
+                      <ThemedText type="small" themeColor="textSecondary">
+                        Garment types couldn’t be loaded.
                       </ThemedText>
-                    </Pressable>
-                  </View>
-                ) : availableGarmentTypes.length === 0 ? (
-                  <ThemedText type="small" themeColor="text">
-                    Add clothing to your closet to choose garment types to
-                    avoid.
-                  </ThemedText>
-                ) : (
-                  <View>
-                    <ThemedText type="small" themeColor="textSecondary">
-                      Choose types from the clothing currently in your closet.
-                    </ThemedText>
-                    <View style={styles.chipList}>
-                      {availableGarmentTypes.map((subCategory) => (
-                        <ChoiceChip
-                          key={subCategory}
-                          label={displayLabel(subCategory)}
-                          selected={selectedProfile.bannedSubCategories.includes(
-                            subCategory,
-                          )}
-                          onPress={() => toggleSubCategory(subCategory)}
-                        />
-                      ))}
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => void reloadCloset()}
+                        style={({ pressed }) => pressed && styles.pressed}
+                      >
+                        <ThemedText type="smallBold" themeColor="text">
+                          Try again
+                        </ThemedText>
+                      </Pressable>
                     </View>
-                  </View>
-                )}
+                  ) : availableGarmentTypes.length === 0 ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      Add clothing to your closet to choose garment types to
+                      avoid.
+                    </ThemedText>
+                  ) : (
+                    <View style={styles.sectionBody}>
+                      <ThemedText type="small" themeColor="textSecondary">
+                        Choose types from the clothing currently in your closet.
+                      </ThemedText>
+                      <View style={styles.chipList}>
+                        {availableGarmentTypes.map((subCategory) => (
+                          <SelectChip
+                            key={subCategory}
+                            variant="avoid"
+                            label={displayLabel(subCategory)}
+                            selected={selectedProfile.bannedSubCategories.includes(
+                              subCategory,
+                            )}
+                            onPress={() => toggleSubCategory(subCategory)}
+                          />
+                        ))}
+                      </View>
+                    </View>
+                  )}
+                </CollapsibleSection>
               </ThemedView>
 
+              {/* Avoid closet items: collapsed unless something is set */}
               <ThemedView
                 type="backgroundCard"
                 style={[styles.panel, styles.shadow]}
               >
-                <ThemedText type="smallBold">Avoid closet items</ThemedText>
-                {closetLoading ? (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    Loading closet items…
-                  </ThemedText>
-                ) : closetError ? (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    Closet items couldn’t be loaded. Try again after
-                    reconnecting.
-                  </ThemedText>
-                ) : items.length === 0 ? (
-                  <ThemedText type="small" themeColor="text">
-                    Add items to your closet to exclude specific pieces.
-                  </ThemedText>
-                ) : (
-                  <View>
+                <CollapsibleSection
+                  key={`items-${selectedProfile.id}`}
+                  title="Avoid closet items"
+                  count={bannedItemCount}
+                  defaultOpen={bannedItemCount > 0}
+                >
+                  {closetLoading ? (
                     <ThemedText type="small" themeColor="textSecondary">
-                      Choose specific pieces that should never appear for this
-                      occasion.
+                      Loading closet items…
                     </ThemedText>
-                    <View style={styles.itemList}>
-                      {items.map((item) => {
-                        const selected = (
-                          selectedProfile.bannedItemIds ?? []
-                        ).includes(item.id);
-                        return (
-                          <ChoiceChip
-                            key={item.id}
-                            label={item.name}
-                            selected={selected}
-                            onPress={() => toggleItem(item.id)}
-                          />
-                        );
-                      })}
+                  ) : closetError ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      Closet items couldn’t be loaded. Try again after
+                      reconnecting.
+                    </ThemedText>
+                  ) : items.length === 0 ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      Add items to your closet to exclude specific pieces.
+                    </ThemedText>
+                  ) : (
+                    <View style={styles.sectionBody}>
+                      <ThemedText type="small" themeColor="textSecondary">
+                        Choose specific pieces that should never appear for this
+                        occasion.
+                      </ThemedText>
+                      <View style={styles.itemList}>
+                        {items.map((item) => {
+                          const selected = (
+                            selectedProfile.bannedItemIds ?? []
+                          ).includes(item.id);
+                          return (
+                            <Pressable
+                              key={item.id}
+                              accessibilityRole="checkbox"
+                              accessibilityState={{ checked: selected }}
+                              accessibilityLabel={`${item.name}${selected ? ", avoided" : ""}`}
+                              onPress={() => toggleItem(item.id)}
+                              style={({ pressed }) => [
+                                styles.itemRow,
+                                {
+                                  borderColor: selected
+                                    ? DANGER
+                                    : theme.backgroundForeground,
+                                  backgroundColor: selected
+                                    ? `${DANGER}1A`
+                                    : "transparent",
+                                },
+                                pressed && styles.pressed,
+                              ]}
+                            >
+                              <View style={styles.itemText}>
+                                <ThemedText
+                                  type="smallBold"
+                                  style={
+                                    selected
+                                      ? {
+                                          color: DANGER,
+                                          textDecorationLine: "line-through",
+                                        }
+                                      : undefined
+                                  }
+                                >
+                                  {item.name}
+                                </ThemedText>
+                                <ThemedText
+                                  type="small"
+                                  themeColor="textSecondary"
+                                >
+                                  {displayLabel(item.subCategory)}
+                                </ThemedText>
+                              </View>
+                              <Ionicons
+                                name={selected ? "ban" : "ellipse-outline"}
+                                size={22}
+                                color={selected ? DANGER : theme.textSecondary}
+                              />
+                            </Pressable>
+                          );
+                        })}
+                      </View>
                     </View>
-                  </View>
-                )}
+                  )}
+                </CollapsibleSection>
               </ThemedView>
             </>
           ) : null}
@@ -521,6 +904,24 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     letterSpacing: -0.5,
   },
+  // Sticky occasion strip
+  strip: {
+    marginHorizontal: -Spacing.four,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.two,
+    gap: Spacing.two,
+  },
+  stripRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.three,
+  },
+  stripScroll: { flex: 1 },
+  stripContent: {
+    gap: Spacing.two,
+    paddingRight: Spacing.two,
+  },
+  newButton: { borderStyle: "dashed" },
   panel: {
     padding: Spacing.three,
     borderRadius: 22,
@@ -533,12 +934,62 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   panelTitle: { flex: 1, gap: 2 },
+  savedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  smallButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  field: { gap: 6 },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    marginVertical: Spacing.one,
+  },
+  sectionBody: { gap: Spacing.two },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: Spacing.two,
+  },
+  sectionTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+  },
+  countBadge: {
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 6,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  countText: { color: "#FFFFFF", fontSize: 12, lineHeight: 16 },
   chipList: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: Spacing.two,
   },
   itemList: { gap: Spacing.two },
+  itemRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingVertical: 10,
+    paddingHorizontal: Spacing.three,
+  },
+  itemText: { flex: 1, gap: 2 },
   closetError: {
     flexDirection: "row",
     alignItems: "center",
@@ -551,10 +1002,24 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 20,
   },
+  chipRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
   createRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.two,
+  },
+  suggestionBlock: { gap: Spacing.two },
+  suggestionRow: { gap: Spacing.two, paddingRight: Spacing.two },
+  stripDivider: { width: StyleSheet.hairlineWidth, height: 28 },
+  copyRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+    paddingVertical: 4,
   },
   input: {
     flex: 1,
