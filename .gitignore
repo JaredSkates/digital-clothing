@@ -49,7 +49,6 @@ coverage/
 # Keep SQL migrations and drizzle/meta snapshots in version control.
 drizzle/.tmp/
 drizzle/*.log
-/drizzle/*
 
 # local env files
 .env*.local

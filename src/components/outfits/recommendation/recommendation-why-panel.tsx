@@ -9,7 +9,9 @@ import type {
   ScoredOutfit,
   SilhouetteShape,
 } from "@/types";
+import { WeatherProtectionResult } from "@/types/weather";
 import Ionicons from "@react-native-vector-icons/ionicons";
+import type { Slot } from "./recommendation-card";
 import {
   FORECAST_COLORS,
   TONE_COLORS,
@@ -18,23 +20,66 @@ import {
   type Tone,
 } from "./recommendation-presentation";
 import { styles } from "./recommendation-styles";
-import type { Slot } from "./recommendation-card";
 
 type ChipItem = { label: string; matched: boolean };
+type ForecastLevel = 1 | 2 | 3;
+type ForecastKey = "warmth" | "rain" | "wind";
+
+type ForecastRow = {
+  key: ForecastKey;
+  label: string;
+  detail: string; // what this row is measured against
+  level: ForecastLevel;
+  tone: Tone;
+};
+
+type AboutRow = {
+  label: string;
+  value: string;
+  note?: string; // short plain-language qualifier
+  tone?: Tone; // set only when the scorer gave a verdict
+};
 
 type WhyData = {
   styles: ChipItem[] | null;
   formalities: ChipItem[] | null;
-  about: { label: string; value: string }[];
+  about: AboutRow[];
   forecast: {
     title: string;
     hint: string;
     tone: Tone | "none";
-    score: number | null;
+    rows: ForecastRow[];
   };
 };
 
 const MAIN_SLOTS: Slot[] = ["onePiece", "top", "bottom", "footwear"];
+
+const LEVEL_WORDS: Record<ForecastLevel, string> = {
+  1: "needs work",
+  2: "okay",
+  3: "good",
+};
+
+const FORECAST_TITLES: Record<ForecastLevel, string> = {
+  3: "Well covered",
+  2: "Some protection",
+  1: "Needs more protection",
+};
+
+const FORECAST_HINTS: Record<ForecastKey, string> = {
+  warmth: "Adjust the warmth of your layers for the temperature.",
+  rain: "Add something water resistant.",
+  wind: "Add a wind-resistant layer.",
+};
+
+// Adjust keys to match your color scheme names.
+const SCHEME_NOTES: Record<string, string> = {
+  monochromatic: "Shades of one color, a clean look",
+  analogous: "Neighboring colors, a calm look",
+  complementary: "Opposite colors, a bold contrast",
+  triadic: "Three evenly spaced colors, a playful look",
+  neutral: "Neutral tones that go with everything",
+};
 
 function getItems(candidate: ScoredOutfit, slots: Slot[]) {
   return slots.flatMap((slot) => {
@@ -56,7 +101,7 @@ function getShapeDescription(shape: SilhouetteShape): string {
     case "bottom-heavy":
       return "Bottom heavy";
     default:
-      return "Balanced proportions";
+      return "Balanced";
   }
 }
 
@@ -71,48 +116,80 @@ function getChips(
   }));
 }
 
+function countMatched(chips: ChipItem[]): number {
+  return chips.filter((c) => c.matched).length;
+}
+
+function levelFor(score: number): ForecastLevel {
+  if (score >= 0.8) return 3;
+  if (score >= 0.5) return 2;
+  return 1;
+}
+
+// Units follow OpenWeather imperial: °F, mph, and rain/snow in mm/h.
+function getForecastRows(w: WeatherProtectionResult): ForecastRow[] {
+  const rows: ForecastRow[] = [
+    {
+      key: "warmth",
+      label: "Warmth",
+      detail: `Feels like ${Math.round(w.feelsLike)}°`,
+      level: levelFor(w.warmth),
+      tone: toneFromUnit(w.warmth),
+    },
+  ];
+
+  if (w.precipitation.volume > 0) {
+    rows.push({
+      key: "rain",
+      label: w.precipitation.kind === "snow" ? "Snow" : "Rain",
+      detail: `${w.precipitation.volume.toFixed(1)} mm/h expected`,
+      level: levelFor(w.rain),
+      tone: toneFromUnit(w.rain),
+    });
+  }
+
+  if (w.weights.wind > 0) {
+    rows.push({
+      key: "wind",
+      label: "Wind",
+      detail: `${Math.round(w.windSpeed)} mph`,
+      level: levelFor(w.wind),
+      tone: toneFromUnit(w.wind),
+    });
+  }
+
+  return rows;
+}
+
 function getForecastData(
-  weather: number | null,
-  hasOuterwear: boolean,
+  weather: WeatherProtectionResult | null,
 ): WhyData["forecast"] {
   if (weather === null) {
     return {
       title: "No forecast yet",
       hint: "Weather wasn't factored into this pick.",
       tone: "none",
-      score: null,
+      rows: [],
     };
   }
 
-  const tone = toneFromUnit(weather);
+  const rows = getForecastRows(weather);
+  const worst = rows.reduce((a, b) => (b.level < a.level ? b : a));
 
-  if (weather >= 0.75) {
-    return {
-      title: "Well covered",
-      hint: "Suits today's forecast.",
-      tone,
-      score: weather,
-    };
-  }
-
-  if (weather >= 0.5) {
-    return {
-      title: "Some protection",
-      hint: hasOuterwear
-        ? "Fine for today, though a warmer layer wouldn't hurt."
-        : "Fine for today, but a light layer could help.",
-      tone,
-      score: weather,
-    };
+  let hint: string;
+  if (worst.level < 3) {
+    hint = FORECAST_HINTS[worst.key];
+  } else if (weather.penalty < 1) {
+    hint = "Some pieces aren't suited to the conditions.";
+  } else {
+    hint = "Suits today's forecast.";
   }
 
   return {
-    title: "Needs more protection",
-    hint: hasOuterwear
-      ? "Try a warmer or more weatherproof layer."
-      : "Add an outerwear layer.",
-    tone,
-    score: weather,
+    title: FORECAST_TITLES[levelFor(weather.score)],
+    hint,
+    tone: toneFromUnit(weather.score),
+    rows,
   };
 }
 
@@ -125,28 +202,31 @@ function getWhyData(
   );
   const { breakdown } = candidate;
 
-  const styles =
+  const styleChips =
     breakdown.styleRelevance !== null && occasion.preferredStyles.length
       ? getChips(occasion.preferredStyles, items, (i) => i.styles)
       : null;
 
-  const formalities =
+  const formalityChips =
     breakdown.formality !== null && occasion.preferredFormalities.length
       ? getChips(occasion.preferredFormalities, items, (i) => i.formalities)
       : null;
 
-  const about: WhyData["about"] = [];
+  const about: AboutRow[] = [];
 
   if (breakdown.colorHarmony.scheme) {
     about.push({
       label: "Color scheme",
       value: formatMatchValue(breakdown.colorHarmony.scheme),
+      note: SCHEME_NOTES[breakdown.colorHarmony.scheme],
     });
   }
 
   about.push({
     label: "Silhouette",
     value: getShapeDescription(breakdown.silhouette.shape),
+    note: breakdown.silhouette.notes.join("\n") || undefined,
+    tone: toneFromUnit(breakdown.silhouette.score),
   });
 
   const materials = [
@@ -157,38 +237,51 @@ function getWhyData(
     ),
   ];
   if (materials.length) {
+    const compat = breakdown.materialCompatibility;
     about.push({
       label: "Materials",
       value: materials.map(formatMatchValue).join(" · "),
+      note: compat?.notes.join("\n") || undefined,
+      tone: compat ? toneFromUnit(compat.score) : undefined,
     });
   }
 
-  const forecast = getForecastData(
-    breakdown.weatherProtection,
-    Boolean(candidate.outfit.outerwear),
-  );
+  const forecast = getForecastData(breakdown.weatherProtection);
 
-  return { styles, formalities, about, forecast };
+  return {
+    styles: styleChips,
+    formalities: formalityChips,
+    about,
+    forecast,
+  };
 }
 
 // --------------------------------------------------
-function ProgressBar({ value, tone }: { value: number; tone: Tone }) {
+function LevelDots({
+  level,
+  tone,
+  label,
+}: {
+  level: ForecastLevel;
+  tone: Tone;
+  label: string;
+}) {
   const theme = useTheme();
-  const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
 
   return (
-    <View
-      style={[
-        styles.progressTrack,
-        { backgroundColor: theme.backgroundForeground },
-      ]}
-    >
-      <View
-        style={[
-          styles.progressFill,
-          { width: `${pct}%`, backgroundColor: TONE_COLORS[tone] },
-        ]}
-      />
+    <View accessible accessibilityLabel={label} style={styles.levelDots}>
+      {[1, 2, 3].map((n) => (
+        <View
+          key={n}
+          style={[
+            styles.levelDot,
+            {
+              backgroundColor:
+                n <= level ? TONE_COLORS[tone] : theme.backgroundForeground,
+            },
+          ]}
+        />
+      ))}
     </View>
   );
 }
@@ -227,7 +320,7 @@ function Chip({ label, matched }: ChipItem) {
   return (
     <View
       accessible
-      accessibilityLabel={`${label}${matched ? ", your outfit has it" : ""}`}
+      accessibilityLabel={`${label}${matched ? ", your outfit has it" : ", not in this outfit"}`}
       style={[
         styles.chip,
         matched
@@ -246,7 +339,7 @@ function Chip({ label, matched }: ChipItem) {
       ]}
     >
       {matched ? (
-        <Ionicons name="checkmark" size={14} color={theme.backgroundCard} />
+        <Ionicons name="checkmark" size={14} color={theme.background} />
       ) : null}
       <ThemedText
         type="small"
@@ -262,7 +355,7 @@ function ChipGroup({ title, chips }: { title: string; chips: ChipItem[] }) {
   return (
     <View style={styles.chipGroup}>
       <ThemedText type="small" themeColor="textSecondary">
-        {title}
+        {`${title} · ${countMatched(chips)} of ${chips.length} matched`}
       </ThemedText>
       <View style={styles.chipRow}>
         {chips.map((chip) => (
@@ -344,6 +437,38 @@ export function WhyPanel({
           ) : null}
 
           <View style={styles.whySection}>
+            <SectionHeader title="Forecast" />
+            <View style={styles.forecastBlock}>
+              <ThemedText
+                type="smallBold"
+                style={[styles.forecastTitle, { color: forecastColor }]}
+              >
+                {why.forecast.title}
+              </ThemedText>
+
+              {why.forecast.rows.map((row) => (
+                <View key={row.key} style={styles.forecastRow}>
+                  <View style={styles.forecastRowText}>
+                    <ThemedText type="small">{row.label}</ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {row.detail}
+                    </ThemedText>
+                  </View>
+                  <LevelDots
+                    level={row.level}
+                    tone={row.tone}
+                    label={`${row.label}, ${row.detail}: ${LEVEL_WORDS[row.level]}`}
+                  />
+                </View>
+              ))}
+
+              <ThemedText type="small" themeColor="textSecondary">
+                {why.forecast.hint}
+              </ThemedText>
+            </View>
+          </View>
+
+          <View style={styles.whySection}>
             <SectionHeader title="About this outfit" />
             {why.about.map((row, i) => (
               <View key={row.label}>
@@ -352,40 +477,26 @@ export function WhyPanel({
                   <ThemedText type="small" themeColor="textSecondary">
                     {row.label}
                   </ThemedText>
-                  <ThemedText type="smallBold" style={styles.aboutValue}>
-                    {row.value}
-                  </ThemedText>
+                  <View style={styles.aboutValueBlock}>
+                    <ThemedText type="smallBold" style={styles.aboutValue}>
+                      {row.value}
+                    </ThemedText>
+                    {row.note ? (
+                      <ThemedText
+                        type="small"
+                        themeColor={row.tone ? undefined : "textSecondary"}
+                        style={[
+                          styles.aboutNote,
+                          row.tone && { color: FORECAST_COLORS[row.tone] },
+                        ]}
+                      >
+                        {row.note}
+                      </ThemedText>
+                    ) : null}
+                  </View>
                 </View>
               </View>
             ))}
-          </View>
-
-          <View style={styles.whySection}>
-            <SectionHeader title="Forecast" />
-            <View style={styles.forecastBlock}>
-              <View style={styles.forecastTitleRow}>
-                <ThemedText
-                  type="smallBold"
-                  style={[styles.forecastTitle, { color: forecastColor }]}
-                >
-                  {why.forecast.title}
-                </ThemedText>
-                {why.forecast.score !== null ? (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {Math.round(why.forecast.score * 100)}%
-                  </ThemedText>
-                ) : null}
-              </View>
-              {why.forecast.score !== null && why.forecast.tone !== "none" ? (
-                <ProgressBar
-                  value={why.forecast.score}
-                  tone={why.forecast.tone}
-                />
-              ) : null}
-              <ThemedText type="small" themeColor="textSecondary">
-                {why.forecast.hint}
-              </ThemedText>
-            </View>
           </View>
         </View>
       ) : null}

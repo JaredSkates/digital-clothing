@@ -17,6 +17,18 @@ export type WeatherReport = {
   locationName: string;
 };
 
+export type WeatherProtectionResult = {
+  score: number; // the old return value; use this for overall ranking
+  warmth: number;
+  rain: number;
+  wind: number;
+  weights: { warmth: number; rain: number; wind: number };
+  penalty: number; // multiplier from getWeatherPenaltyMultiplier
+  feelsLike: number;
+  windSpeed: number;
+  precipitation: { kind: "rain" | "snow"; volume: number };
+};
+
 export type ForecastDetails = Omit<WeatherReport, "locationName">;
 
 export interface WeatherTheme {

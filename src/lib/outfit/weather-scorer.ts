@@ -1,15 +1,18 @@
 import { BODY_WARMTH_WEIGHTS, PROTECTION_WEIGHTS } from "@/config/weights";
 import type { Outfit } from "@/types";
-import type { ForecastDetails } from "@/types/weather";
+import type {
+  ForecastDetails,
+  WeatherProtectionResult
+} from "@/types/weather";
 import {
-    findTargetRain,
-    findTargetWarmth,
-    findTargetWind,
-    getProtectionValues,
-    getWarmth,
-    getWeatherPenaltyMultiplier,
-    getWeatherWeights,
-    scoreRegions,
+  findTargetRain,
+  findTargetWarmth,
+  findTargetWind,
+  getProtectionValues,
+  getWarmth,
+  getWeatherPenaltyMultiplier,
+  getWeatherWeights,
+  scoreRegions,
 } from "@/utils/scoring/weather-helper";
 
 // An exact match to the warmth target scores 1. Too much or too little warmth lowers the score.
@@ -59,7 +62,7 @@ export function scoreRain(
 export function scoreWeatherProtection(
   outfit: Outfit,
   weather?: ForecastDetails,
-): number | null {
+): WeatherProtectionResult | null {
   if (!weather) return null;
 
   const rainVolume = Number.isFinite(weather.rainVolume)
@@ -90,5 +93,18 @@ export function scoreWeatherProtection(
     rainVolume,
     weather.feelsLike,
   );
-  return baseScore * penalty;
+  return {
+    score: baseScore * penalty,
+    warmth: warmthScore,
+    rain: rainScore,
+    wind: windScore,
+    weights,
+    penalty,
+    feelsLike: weather.feelsLike,
+    windSpeed: weather.windSpeed,
+    precipitation: {
+      kind: snowVolume > rainVolume ? "snow" : "rain",
+      volume: precipitationVolume,
+    },
+  };
 }

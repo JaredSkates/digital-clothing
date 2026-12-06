@@ -11,6 +11,7 @@ import type {
   WEATHER_RESISTANCE_LEVELS,
 } from "@/constants/closet";
 import type { ClosetItem, SavedOutfit } from "@/lib/db/schema";
+import { WeatherProtectionResult } from "./weather";
 
 // ---------- Frontend ---------
 export type ClosetItemFormInput = {
@@ -61,10 +62,10 @@ export type Outfit = Partial<Record<Category, ClosetItemType>>;
 export type OutfitScoreBreakdown = {
   styleRelevance: number | null;
   formality: number | null;
-  weatherProtection: number | null;
+  weatherProtection: WeatherProtectionResult | null;
   colorHarmony: ColorScoreResult;
   silhouette: SilhouetteResult;
-  materialCompatibility: number | null;
+  materialCompatibility: MaterialResult | null;
 };
 
 export type ScoredOutfit = {
@@ -185,5 +186,13 @@ export type SilhouetteShape = "top-heavy" | "bottom-heavy" | "balanced";
 export type SilhouetteResult = {
   score: number; // 0.00 to 1.00
   shape: SilhouetteShape;
+  notes: string[];
+};
+// --------------- Material scoring -----------
+
+export type MaterialPairScore = { a: Material; b: Material; score: number };
+
+export type MaterialResult = {
+  score: number;
   notes: string[];
 };

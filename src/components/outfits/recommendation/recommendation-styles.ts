@@ -130,6 +130,8 @@ export const styles = StyleSheet.create({
   whyTitle: {
     fontSize: 15,
   },
+  aboutValueBlock: { flex: 1, alignItems: "flex-end", gap: 2 },
+  aboutNote: { textAlign: "right" },
   whyContent: {
     paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.three,
@@ -183,24 +185,18 @@ export const styles = StyleSheet.create({
     gap: 6,
     paddingTop: 2,
   },
-  forecastTitleRow: {
+  levelDots: { flexDirection: "row", alignItems: "center", gap: 4 },
+  levelDot: { width: 8, height: 8, borderRadius: 4 },
+  forecastRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 12,
   },
+  forecastRowText: { flex: 1, gap: 2 },
   forecastTitle: {
     fontSize: 14,
   },
-  progressTrack: {
-    height: 6,
-    borderRadius: 3,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    borderRadius: 3,
-  },
-
   // Actions
   actions: {
     flexDirection: "row",

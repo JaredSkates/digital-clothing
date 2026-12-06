@@ -1,5 +1,5 @@
 import { MATERIAL_COMPATIBILITY_CONFIG } from "@/config/weights";
-import type { Material, MaterialPair } from "@/types";
+import type { Material, MaterialPair, MaterialPairScore } from "@/types";
 
 // ============================ MATERIAL PAIR COMPATIBILITY ============================
 
@@ -20,8 +20,10 @@ export function scoreMaterialPair(first: Material, second: Material): number {
 
 // ============================ GARMENT PAIR SCORING ============================
 
-export function getMaterialPairScores(materials: Material[][]): number[] {
-  const pairScores: number[] = [];
+export function getMaterialPairScores(
+  materials: Material[][],
+): MaterialPairScore[] {
+  const pairScores: MaterialPairScore[] = [];
 
   for (let firstIndex = 0; firstIndex < materials.length; firstIndex++) {
     for (
@@ -29,9 +31,9 @@ export function getMaterialPairScores(materials: Material[][]): number[] {
       secondIndex < materials.length;
       secondIndex++
     ) {
-      for (const firstMaterial of materials[firstIndex]) {
-        for (const secondMaterial of materials[secondIndex]) {
-          pairScores.push(scoreMaterialPair(firstMaterial, secondMaterial));
+      for (const a of materials[firstIndex]) {
+        for (const b of materials[secondIndex]) {
+          pairScores.push({ a, b, score: scoreMaterialPair(a, b) });
         }
       }
     }
