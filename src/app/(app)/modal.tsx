@@ -1,29 +1,26 @@
+import { useAuth } from "@clerk/expo";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import ClothingForm from "@/components/clothing-form";
-import { ThemedView } from "@/components/themed-view";
-import ImageUploader from "@/components/upload";
-import { SUBCATEGORY_DEFAULTS } from "@/constants/presets";
+import ClothingForm, {
+  type ClothingFormValues,
+} from "@/components/closet/clothing-form";
+import ImageUploader from "@/components/closet/upload";
+import { ThemedView } from "@/components/ui/themed-view";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { useImagePicker } from "@/hooks/use-img-picker";
 import { useTheme } from "@/hooks/use-theme";
 import { createClosetItem } from "@/services/api-closet";
-import type {
-  Category,
-  Material,
-  NewClosetItemType,
-  SubCategory,
-} from "@/types";
+import type { CreateClosetItemInput } from "@/types";
 
 export default function ModalScreen() {
   const router = useRouter();
+  const { getToken } = useAuth();
   const theme = useTheme();
-
-  // Hook handles the local image state completely
+  // Keep the recommender's image sampling and detailed clothing form.
   const {
     localImgUri,
     colorSampler,
@@ -39,13 +36,7 @@ export default function ModalScreen() {
     setColorHex("");
   }, [localImgUri]);
 
-  const saveItem = async (formValues: {
-    name: string;
-    category: Category;
-    subCategory: SubCategory;
-    colorHex: string;
-    material: Material;
-  }) => {
+  const saveItem = async (formValues: ClothingFormValues) => {
     if (!localImgUri) return;
 
     try {
@@ -55,18 +46,25 @@ export default function ModalScreen() {
       // const publicS3Url = await uploadToS3(localImgUri);
       const publicS3Url = localImgUri; // Temporary placeholder until S3 is integrated
 
-      const payload: NewClosetItemType = {
-        ...SUBCATEGORY_DEFAULTS[formValues.subCategory],
+      const payload: CreateClosetItemInput = {
         name: formValues.name,
         category: formValues.category,
         subCategory: formValues.subCategory,
         colorHex: formValues.colorHex,
-        materials: [formValues.material],
-        warmth: SUBCATEGORY_DEFAULTS[formValues.subCategory]?.warmth ?? 1,
+        materials: formValues.materials,
+        size: formValues.size.trim() || null,
+        fit: formValues.fit || null,
+        silhouette: formValues.silhouette || null,
+        length: formValues.length || null,
+        warmth: formValues.warmth,
+        waterResistance: formValues.waterResistance,
+        windResistance: formValues.windResistance,
+        formalities: formValues.formalities,
+        styles: formValues.styles,
         imgUri: publicS3Url,
       };
 
-      await createClosetItem(payload);
+      await createClosetItem(getToken, payload);
       router.back();
     } catch (error) {
       setSaveError(
@@ -102,7 +100,6 @@ export default function ModalScreen() {
             onTakePhoto={takePhoto}
             onPickColor={setColorHex}
           />
-
           {localImgUri && (
             <ClothingForm
               colorHex={colorHex}

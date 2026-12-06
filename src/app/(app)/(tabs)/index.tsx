@@ -1,5 +1,5 @@
 import * as Location from "expo-location";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import {
   useCallback,
   useEffect,
@@ -23,11 +23,13 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
-import OutfitRecommendations from "@/components/outfit-recommendations";
-import RecentlyAdded from "@/components/recently-added";
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
-import WeatherCard from "@/components/ui/weather-card";
+import RecentlyAdded from "@/components/closet/recently-added";
+import OutfitRecommendations, {
+  Slot,
+} from "@/components/outfits/outfit-recommendations";
+import WeatherCard from "@/components/outfits/weather-card";
+import { ThemedText } from "@/components/ui/themed-text";
+import { ThemedView } from "@/components/ui/themed-view";
 import { BottomTabInset, Spacing } from "@/constants/theme";
 import { useClosetItems } from "@/hooks/use-closet-items";
 import { useOccasionProfiles } from "@/hooks/use-occasion-profiles";
@@ -58,6 +60,10 @@ function getGreeting(): string {
   if (hour < 12) return "Good morning";
   if (hour < 18) return "Good afternoon";
   return "Good evening";
+}
+
+function setEditSlot(slot: Slot) {
+  return null;
 }
 
 // Fades and lifts its content in when it mounts. Remount it (with a new key)
@@ -107,7 +113,6 @@ function FadeSlideIn({ children }: { children: ReactNode }) {
 }
 
 export default function HomeScreen() {
-  const router = useRouter();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [coords, setCoords] = useState<{
@@ -212,11 +217,6 @@ export default function HomeScreen() {
             >
               {getGreeting()}
             </ThemedText>
-            {closetSummary ? (
-              <ThemedText type="small" themeColor="textSecondary">
-                {closetSummary}
-              </ThemedText>
-            ) : null}
           </View>
 
           <WeatherCard weather={weatherReport} loading={weatherLoading} />
@@ -227,89 +227,78 @@ export default function HomeScreen() {
             </ThemedText>
           ) : null}
 
-          <View style={styles.sectionHeader}>
-            <ThemedText style={styles.sectionTitle}>Dressing for</ThemedText>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Add clothing to your closet"
-              hitSlop={12}
-              onPress={() => router.push("/modal")}
-              style={({ pressed }) => pressed && styles.pressed}
+          <View>
+            <ThemedText style={styles.sectionTitle}>Occasion</ThemedText>
+            <ScrollView
+              horizontal
+              decelerationRate="fast"
+              disableIntervalMomentum
+              snapToAlignment="start"
+              snapToInterval={OCCASION_CARD_WIDTH + OCCASION_CARD_GAP}
+              showsHorizontalScrollIndicator={false}
+              style={styles.occasionScroll}
+              contentContainerStyle={styles.occasionList}
             >
-              <ThemedText type="smallBold" themeColor="primary">
-                + Add item
-              </ThemedText>
-            </Pressable>
-          </View>
+              {occasionProfiles.map((occasion) => {
+                const isSelected = selectedOccasion?.id === occasion.id;
 
-          <ScrollView
-            horizontal
-            decelerationRate="fast"
-            disableIntervalMomentum
-            snapToAlignment="start"
-            snapToInterval={OCCASION_CARD_WIDTH + OCCASION_CARD_GAP}
-            showsHorizontalScrollIndicator={false}
-            style={styles.occasionScroll}
-            contentContainerStyle={styles.occasionList}
-          >
-            {occasionProfiles.map((occasion) => {
-              const isSelected = selectedOccasion?.id === occasion.id;
-
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={occasion.name}
-                  accessibilityState={{ selected: isSelected }}
-                  key={occasion.id}
-                  onPress={() => setSelectedOccasionId(occasion.id)}
-                  style={({ pressed }) => [
-                    styles.occasionCard,
-                    isSelected ? styles.occasionCardSelected : styles.shadow,
-                    {
-                      backgroundColor: isSelected
-                        ? theme.text
-                        : theme.backgroundElement,
-                    },
-                    pressed && styles.occasionPressed,
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.occasionIcon,
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={occasion.name}
+                    accessibilityState={{ selected: isSelected }}
+                    key={occasion.id}
+                    onPress={() => setSelectedOccasionId(occasion.id)}
+                    style={({ pressed }) => [
+                      styles.occasionCard,
+                      isSelected ? styles.occasionCardSelected : styles.shadow,
                       {
                         backgroundColor: isSelected
-                          ? "rgba(128,128,128,0.3)"
-                          : theme.backgroundSelected,
+                          ? theme.selection
+                          : theme.backgroundCard,
                       },
+                      pressed && styles.occasionPressed,
                     ]}
                   >
-                    <Ionicons
-                      name={getOccasionIcon(occasion.name)}
-                      size={18}
-                      color={isSelected ? theme.background : theme.text}
-                    />
-                  </View>
-                  <ThemedText
-                    type="smallBold"
-                    themeColor={isSelected ? "background" : "text"}
-                    numberOfLines={1}
-                  >
-                    {occasion.name}
-                  </ThemedText>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+                    <View
+                      style={[
+                        styles.occasionIcon,
+                        {
+                          backgroundColor: isSelected
+                            ? "rgba(128,128,128,0.3)"
+                            : theme.backgroundForeground,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name={getOccasionIcon(occasion.name)}
+                        size={18}
+                        color={isSelected ? theme.backgroundCard : theme.text}
+                      />
+                    </View>
+                    <ThemedText
+                      type="smallBold"
+                      themeColor={isSelected ? "backgroundCard" : "text"}
+                    >
+                      {occasion.name}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
 
           {selectedOccasion ? (
             <FadeSlideIn key={selectedOccasion.id}>
               <OutfitRecommendations
                 closet={items}
+                onEditSlot={(slot) => {
+                  setEditSlot(slot);
+                }}
                 occasion={selectedOccasion}
                 weather={weather ?? undefined}
                 loading={loading}
                 error={error}
-                onAddItems={() => router.push("/modal")}
                 onRetry={() => void reload()}
               />
             </FadeSlideIn>
@@ -344,53 +333,49 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: Spacing.four,
     paddingBottom: Spacing.four,
-    gap: Spacing.three,
+    gap: Spacing.four,
   },
   header: {
-    gap: 2,
-    paddingTop: Spacing.two,
+    paddingTop: Spacing.three,
   },
   greeting: {
-    fontSize: 30,
-    lineHeight: 36,
+    fontSize: 32,
+    lineHeight: 40,
     fontWeight: "800",
     letterSpacing: -0.5,
   },
   sectionTitle: {
-    fontSize: 20,
-    lineHeight: 28,
+    fontSize: 18,
     fontWeight: "700",
   },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: Spacing.two,
   },
   // Lets the card row run edge to edge so the next card peeks in.
   occasionScroll: {
     marginHorizontal: -Spacing.four,
-    marginVertical: -10,
     flexGrow: 0,
   },
   occasionList: {
     gap: OCCASION_CARD_GAP,
     paddingHorizontal: Spacing.four,
-    paddingVertical: 16,
+    paddingVertical: 20,
   },
   occasionCard: {
     width: OCCASION_CARD_WIDTH,
-    height: 84,
+    height: 80,
     padding: 12,
     borderRadius: 22,
     justifyContent: "space-between",
   },
   occasionCardSelected: {
     shadowColor: "#000",
-    shadowOpacity: 0.22,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 5,
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
   },
   occasionPressed: { transform: [{ scale: 0.97 }] },
   occasionIcon: {
@@ -402,9 +387,9 @@ const styles = StyleSheet.create({
   },
   shadow: {
     shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.03,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 2 },
     elevation: 1,
   },
   selectionPrompt: {

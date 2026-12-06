@@ -1,5 +1,5 @@
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
+import { ThemedText } from "@/components/ui/themed-text";
+import { ThemedView } from "@/components/ui/themed-view";
 import { FORMALITIES, STYLES } from "@/constants/closet";
 import { OCCASION_PRESETS } from "@/constants/presets";
 import { Spacing } from "@/constants/theme";
@@ -7,9 +7,9 @@ import { useClosetItems } from "@/hooks/use-closet-items";
 import { useOccasionProfiles } from "@/hooks/use-occasion-profiles";
 import { useTheme } from "@/hooks/use-theme";
 import type {
+  Style as ClothingStyle,
   Formality,
   OccasionProfile,
-  Style as ClothingStyle,
   SubCategory,
 } from "@/types";
 import { useFocusEffect } from "expo-router";
@@ -55,17 +55,15 @@ function ChoiceChip({
       style={({ pressed }) => [
         styles.chip,
         {
-          backgroundColor: selected
-            ? theme.text
-            : theme.backgroundElement,
-          borderColor: selected ? theme.text : theme.backgroundSelected,
+          backgroundColor: selected ? theme.selection : theme.backgroundCard,
+          borderColor: selected ? theme.selection : theme.backgroundForeground,
         },
         pressed && styles.pressed,
       ]}
     >
       <ThemedText
         type="small"
-        themeColor={selected ? "background" : "text"}
+        themeColor={selected ? "backgroundCard" : "text"}
       >
         {label}
       </ThemedText>
@@ -81,14 +79,8 @@ export default function StyleScreen() {
     error: closetError,
     reload: reloadCloset,
   } = useClosetItems();
-  const {
-    profiles,
-    loading,
-    loadError,
-    saveError,
-    reload,
-    save,
-  } = useOccasionProfiles();
+  const { profiles, loading, loadError, saveError, reload, save } =
+    useOccasionProfiles();
   const [selectedId, setSelectedId] = useState("everyday");
   const [newName, setNewName] = useState("");
 
@@ -99,8 +91,8 @@ export default function StyleScreen() {
     }, [reload, reloadCloset]),
   );
 
-  const selectedProfile = profiles.find((profile) => profile.id === selectedId)
-    ?? profiles[0];
+  const selectedProfile =
+    profiles.find((profile) => profile.id === selectedId) ?? profiles[0];
   const availableGarmentTypes = useMemo(
     () =>
       [...new Set(items.map((item) => item.subCategory))].sort((a, b) =>
@@ -117,7 +109,9 @@ export default function StyleScreen() {
     async (changes: Partial<OccasionProfile>) => {
       if (!selectedProfile) return;
       const next = profiles.map((profile) =>
-        profile.id === selectedProfile.id ? { ...profile, ...changes } : profile,
+        profile.id === selectedProfile.id
+          ? { ...profile, ...changes }
+          : profile,
       );
       await save(next);
     },
@@ -155,7 +149,11 @@ export default function StyleScreen() {
       });
       return;
     }
-    if (await save(profiles.filter((profile) => profile.id !== selectedProfile.id))) {
+    if (
+      await save(
+        profiles.filter((profile) => profile.id !== selectedProfile.id),
+      )
+    ) {
       setSelectedId(profiles[0]?.id ?? "everyday");
     }
   };
@@ -213,7 +211,7 @@ export default function StyleScreen() {
           </View>
 
           <ThemedView
-            type="backgroundElement"
+            type="backgroundCard"
             style={[styles.panel, styles.shadow]}
           >
             <ThemedText type="smallBold">Your occasions</ThemedText>
@@ -238,7 +236,7 @@ export default function StyleScreen() {
                 style={[
                   styles.input,
                   {
-                    borderColor: theme.backgroundSelected,
+                    borderColor: theme.backgroundForeground,
                     color: theme.text,
                   },
                 ]}
@@ -253,15 +251,17 @@ export default function StyleScreen() {
                   styles.createButton,
                   {
                     backgroundColor: newName.trim()
-                      ? theme.text
-                      : theme.backgroundSelected,
+                      ? theme.primary
+                      : theme.backgroundForeground,
                   },
                   pressed && styles.pressed,
                 ]}
               >
                 <ThemedText
                   type="smallBold"
-                  themeColor={newName.trim() ? "background" : "textSecondary"}
+                  themeColor={
+                    newName.trim() ? "primaryText" : "textSecondary"
+                  }
                 >
                   Add
                 </ThemedText>
@@ -273,7 +273,7 @@ export default function StyleScreen() {
             <ThemedView
               accessibilityLabel="Loading style preferences"
               accessibilityState={{ busy: true }}
-              type="backgroundElement"
+              type="backgroundCard"
               style={styles.panel}
             >
               <ThemedText themeColor="textSecondary">
@@ -282,7 +282,7 @@ export default function StyleScreen() {
             </ThemedView>
           ) : loadError ? (
             <ThemedView
-              type="backgroundElement"
+              type="backgroundCard"
               style={[styles.panel, styles.shadow]}
             >
               <ThemedText type="smallBold">
@@ -294,11 +294,11 @@ export default function StyleScreen() {
                 onPress={() => void reload()}
                 style={({ pressed }) => [
                   styles.outlineButton,
-                  { borderColor: theme.primary },
+                  { borderColor: theme.border },
                   pressed && styles.pressed,
                 ]}
               >
-                <ThemedText type="smallBold" themeColor="primary">
+                <ThemedText type="smallBold" themeColor="text">
                   Try again
                 </ThemedText>
               </Pressable>
@@ -306,7 +306,7 @@ export default function StyleScreen() {
           ) : selectedProfile ? (
             <>
               <ThemedView
-                type="backgroundElement"
+                type="backgroundCard"
                 style={[styles.panel, styles.shadow]}
               >
                 <View style={styles.panelHeader}>
@@ -323,7 +323,7 @@ export default function StyleScreen() {
                     onPress={() => void resetSelected()}
                     style={({ pressed }) => pressed && styles.pressed}
                   >
-                    <ThemedText type="smallBold" themeColor="primary">
+                    <ThemedText type="smallBold" themeColor="text">
                       {defaultsById.has(selectedProfile.id)
                         ? "Reset"
                         : "Delete"}
@@ -344,7 +344,10 @@ export default function StyleScreen() {
                   placeholderTextColor={theme.textSecondary}
                   style={[
                     styles.input,
-                    { borderColor: theme.backgroundSelected, color: theme.text },
+                    {
+                      borderColor: theme.backgroundForeground,
+                      color: theme.text,
+                    },
                   ]}
                 />
 
@@ -365,7 +368,7 @@ export default function StyleScreen() {
               </ThemedView>
 
               <ThemedView
-                type="backgroundElement"
+                type="backgroundCard"
                 style={[styles.panel, styles.shadow]}
               >
                 <ThemedText type="smallBold">Preferred styles</ThemedText>
@@ -399,13 +402,10 @@ export default function StyleScreen() {
               </ThemedView>
 
               <ThemedView
-                type="backgroundElement"
+                type="backgroundCard"
                 style={[styles.panel, styles.shadow]}
               >
                 <ThemedText type="smallBold">Avoid garment types</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  Choose types from the clothing currently in your closet.
-                </ThemedText>
                 {closetLoading ? (
                   <ThemedText type="small" themeColor="textSecondary">
                     Loading garment types…
@@ -420,67 +420,76 @@ export default function StyleScreen() {
                       onPress={() => void reloadCloset()}
                       style={({ pressed }) => pressed && styles.pressed}
                     >
-                      <ThemedText type="smallBold" themeColor="primary">
+                      <ThemedText type="smallBold" themeColor="text">
                         Try again
                       </ThemedText>
                     </Pressable>
                   </View>
                 ) : availableGarmentTypes.length === 0 ? (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    Add clothing to your closet to choose garment types to avoid.
+                  <ThemedText type="small" themeColor="text">
+                    Add clothing to your closet to choose garment types to
+                    avoid.
                   </ThemedText>
                 ) : (
-                  <View style={styles.chipList}>
-                    {availableGarmentTypes.map((subCategory) => (
-                      <ChoiceChip
-                        key={subCategory}
-                        label={displayLabel(subCategory)}
-                        selected={selectedProfile.bannedSubCategories.includes(
-                          subCategory,
-                        )}
-                        onPress={() => toggleSubCategory(subCategory)}
-                      />
-                    ))}
+                  <View>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      Choose types from the clothing currently in your closet.
+                    </ThemedText>
+                    <View style={styles.chipList}>
+                      {availableGarmentTypes.map((subCategory) => (
+                        <ChoiceChip
+                          key={subCategory}
+                          label={displayLabel(subCategory)}
+                          selected={selectedProfile.bannedSubCategories.includes(
+                            subCategory,
+                          )}
+                          onPress={() => toggleSubCategory(subCategory)}
+                        />
+                      ))}
+                    </View>
                   </View>
                 )}
               </ThemedView>
 
               <ThemedView
-                type="backgroundElement"
+                type="backgroundCard"
                 style={[styles.panel, styles.shadow]}
               >
                 <ThemedText type="smallBold">Avoid closet items</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  Choose specific pieces that should never appear for this
-                  occasion.
-                </ThemedText>
                 {closetLoading ? (
                   <ThemedText type="small" themeColor="textSecondary">
                     Loading closet items…
                   </ThemedText>
                 ) : closetError ? (
                   <ThemedText type="small" themeColor="textSecondary">
-                    Closet items couldn’t be loaded. Try again after reconnecting.
+                    Closet items couldn’t be loaded. Try again after
+                    reconnecting.
                   </ThemedText>
                 ) : items.length === 0 ? (
-                  <ThemedText type="small" themeColor="textSecondary">
+                  <ThemedText type="small" themeColor="text">
                     Add items to your closet to exclude specific pieces.
                   </ThemedText>
                 ) : (
-                  <View style={styles.itemList}>
-                    {items.map((item) => {
-                      const selected = (
-                        selectedProfile.bannedItemIds ?? []
-                      ).includes(item.id);
-                      return (
-                        <ChoiceChip
-                          key={item.id}
-                          label={item.name}
-                          selected={selected}
-                          onPress={() => toggleItem(item.id)}
-                        />
-                      );
-                    })}
+                  <View>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      Choose specific pieces that should never appear for this
+                      occasion.
+                    </ThemedText>
+                    <View style={styles.itemList}>
+                      {items.map((item) => {
+                        const selected = (
+                          selectedProfile.bannedItemIds ?? []
+                        ).includes(item.id);
+                        return (
+                          <ChoiceChip
+                            key={item.id}
+                            label={item.name}
+                            selected={selected}
+                            onPress={() => toggleItem(item.id)}
+                          />
+                        );
+                      })}
+                    </View>
                   </View>
                 )}
               </ThemedView>
@@ -539,7 +548,7 @@ const styles = StyleSheet.create({
   chip: {
     paddingVertical: 8,
     paddingHorizontal: 12,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderRadius: 20,
   },
   createRow: {

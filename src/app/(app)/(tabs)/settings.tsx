@@ -1,5 +1,6 @@
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
+import { SignOutButton } from "@/components/auth/sign-out-button";
+import { ThemedText } from "@/components/ui/themed-text";
+import { ThemedView } from "@/components/ui/themed-view";
 import { Spacing } from "@/constants/theme";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -9,15 +10,13 @@ export default function SettingsScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView edges={["top"]} style={styles.safeArea}>
         <View style={styles.content}>
-          <ThemedText type="small" themeColor="textSecondary">
-            PERSONALIZE YOUR APP
-          </ThemedText>
           <ThemedText style={styles.title}>Settings</ThemedText>
-          <ThemedView type="backgroundElement" style={styles.card}>
-            <ThemedText type="smallBold">Coming soon</ThemedText>
+          <ThemedView type="backgroundCard" style={styles.card}>
+            <ThemedText type="smallBold">Account</ThemedText>
             <ThemedText themeColor="textSecondary">
-              App settings will be available here in a future update.
+              Sign out of your account.
             </ThemedText>
+            <SignOutButton />
           </ThemedView>
         </View>
       </SafeAreaView>

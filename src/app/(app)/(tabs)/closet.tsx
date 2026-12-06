@@ -1,3 +1,4 @@
+import { useAuth } from "@clerk/expo";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
@@ -11,11 +12,11 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import ClosetItemCard from "@/components/closet-item-card";
-import FilterSheet from "@/components/filter-sheet";
-import ItemActionMenu from "@/components/item-action-menu";
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
+import ClosetItemCard from "@/components/closet/closet-item-card";
+import ItemActionMenu from "@/components/closet/item-action-menu";
+import FilterSheet from "@/components/ui/filter-sheet";
+import { ThemedText } from "@/components/ui/themed-text";
+import { ThemedView } from "@/components/ui/themed-view";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { useClosetItems } from "@/hooks/use-closet-items";
 import { useTheme } from "@/hooks/use-theme";
@@ -31,6 +32,7 @@ import {
 import { confirmAction } from "@/utils/confirm";
 
 export default function ClosetScreen() {
+  const { getToken } = useAuth();
   const theme = useTheme();
   const router = useRouter();
   const { items, loading, error, reload } = useClosetItems();
@@ -61,12 +63,14 @@ export default function ClosetScreen() {
 
   const removeItem = async (item: ClosetItemType) => {
     try {
-      await deleteClosetItem(item.id);
+      await deleteClosetItem(item.id, getToken);
       await reload();
     } catch (e) {
       Alert.alert(
         "Couldn't delete item",
-        e instanceof Error ? e.message : "Something went wrong. Please try again.",
+        e instanceof Error
+          ? e.message
+          : "Something went wrong. Please try again.",
       );
     }
   };
@@ -99,18 +103,24 @@ export default function ClosetScreen() {
             }
             style={({ pressed }) => [
               styles.filterButton,
-              { backgroundColor: theme.backgroundElement },
+              { backgroundColor: theme.backgroundCard },
               pressed && styles.pressed,
             ]}
           >
             <Ionicons
               name={activeCount > 0 ? "options" : "options-outline"}
               size={22}
-              color={activeCount > 0 ? theme.primary : theme.text}
+              color={theme.text}
             />
             {activeCount > 0 ? (
-              <View style={[styles.badge, { backgroundColor: theme.primary }]}>
-                <ThemedText type="small" themeColor="primaryText" style={styles.badgeText}>
+              <View
+                style={[styles.badge, { backgroundColor: theme.selection }]}
+              >
+                <ThemedText
+                  type="small"
+                  themeColor="backgroundCard"
+                  style={styles.badgeText}
+                >
                   {activeCount}
                 </ThemedText>
               </View>
@@ -119,13 +129,20 @@ export default function ClosetScreen() {
         </View>
 
         {!loading && !error && activeCount > 0 ? (
-          <ThemedText type="small" themeColor="textSecondary" style={styles.summary}>
+          <ThemedText
+            type="small"
+            themeColor="textSecondary"
+            style={styles.summary}
+          >
             Showing {visibleItems.length} of {items.length}
           </ThemedText>
         ) : null}
 
         {loading ? (
-          <ActivityIndicator style={styles.message} color={theme.textSecondary} />
+          <ActivityIndicator
+            style={styles.message}
+            color={theme.textSecondary}
+          />
         ) : error ? (
           <ThemedText themeColor="textSecondary" style={styles.message}>
             {error}
@@ -139,7 +156,10 @@ export default function ClosetScreen() {
               <ClosetItemCard
                 item={item}
                 onPress={() =>
-                  router.push({ pathname: "/item/[id]", params: { id: item.id } })
+                  router.push({
+                    pathname: "/item/[id]",
+                    params: { id: item.id },
+                  })
                 }
                 onLongPress={() => openMenu(item)}
               />
@@ -156,12 +176,14 @@ export default function ClosetScreen() {
                 </ThemedView>
               ) : (
                 <ThemedView style={styles.empty}>
-                  <ThemedText type="smallBold">No items match these filters</ThemedText>
+                  <ThemedText type="smallBold">
+                    No items match these filters
+                  </ThemedText>
                   <Pressable
                     onPress={() => setFilters(EMPTY_FILTERS)}
                     accessibilityRole="button"
                   >
-                    <ThemedText type="smallBold" themeColor="primary">
+                    <ThemedText type="smallBold" themeColor="text">
                       Clear filters
                     </ThemedText>
                   </Pressable>

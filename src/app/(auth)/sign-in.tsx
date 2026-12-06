@@ -158,7 +158,7 @@ export default function SignInScreen() {
       <Link href={"/sign-up" as Href} style={{ alignSelf: "center" }}>
         <ThemedText
           type="small"
-          themeColor="primary"
+          themeColor="text"
           style={{ textAlign: "center" }}
         >
           Don&apos;t have an account? Sign up

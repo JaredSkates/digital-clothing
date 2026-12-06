@@ -12,12 +12,12 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import DetailRow from "@/components/detail-row";
-import ImageZoom from "@/components/image-zoom";
-import ItemFieldEditor from "@/components/item-field-editor";
-import MoreInfo from "@/components/more-info";
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
+import ItemFieldEditor from "@/components/closet/item-field-editor";
+import MoreInfo from "@/components/closet/more-info";
+import DetailRow from "@/components/ui/detail-row";
+import ImageZoom from "@/components/ui/image-zoom";
+import { ThemedText } from "@/components/ui/themed-text";
+import { ThemedView } from "@/components/ui/themed-view";
 import { MaxContentWidth, Spacing } from "@/constants/theme";
 import { useClosetItem } from "@/hooks/use-closet-item";
 import { useImagePicker } from "@/hooks/use-img-picker";
@@ -46,7 +46,7 @@ export default function ItemScreen() {
   const [editing, setEditing] = useState<EditableField | null>(null);
   const scrollRef = useRef<ScrollView>(null);
 
-  // a photo picked from the gallery or camera replaces the item's photo
+  // A photo picked from the gallery or camera replaces the item's photo.
   useEffect(() => {
     if (!localImgUri) return;
     changePhoto(localImgUri).catch((e: unknown) =>
@@ -68,7 +68,7 @@ export default function ItemScreen() {
         <ThemedText type="smallBold">Couldn't load this item.</ThemedText>
         <ThemedText themeColor="textSecondary">{error}</ThemedText>
         <Pressable onPress={() => router.back()} accessibilityRole="button">
-          <ThemedText type="small" themeColor="primary">
+          <ThemedText type="small" themeColor="text">
             Back to closet
           </ThemedText>
         </Pressable>
@@ -81,7 +81,7 @@ export default function ItemScreen() {
       <ThemedView style={styles.centered}>
         <ThemedText type="smallBold">This item no longer exists.</ThemedText>
         <Pressable onPress={() => router.back()} accessibilityRole="button">
-          <ThemedText type="small" themeColor="primary">
+          <ThemedText type="small" themeColor="text">
             Back to closet
           </ThemedText>
         </Pressable>
@@ -110,7 +110,11 @@ export default function ItemScreen() {
             <Ionicons name="chevron-back" size={24} color={theme.text} />
           </Pressable>
 
-          <ThemedText type="smallBold" numberOfLines={1} style={styles.headerTitle}>
+          <ThemedText
+            type="smallBold"
+            numberOfLines={1}
+            style={styles.headerTitle}
+          >
             {item.name}
           </ThemedText>
 
@@ -142,7 +146,7 @@ export default function ItemScreen() {
             </View>
           </Pressable>
 
-          <ThemedView type="backgroundElement" style={styles.card}>
+          <ThemedView type="backgroundCard" style={styles.card}>
             <DetailRow
               label={FIELD_LABELS.name}
               value={formatField(item, "name")}
