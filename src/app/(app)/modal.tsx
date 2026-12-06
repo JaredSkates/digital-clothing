@@ -5,15 +5,15 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { createClosetItem } from "@/api/closet";
 import ClothingForm, {
-  type ClothingFormValues,
+    type ClothingFormValues,
 } from "@/components/closet/clothing-form";
 import ImageUploader from "@/components/closet/upload";
 import { ThemedView } from "@/components/ui/themed-view";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { useImagePicker } from "@/hooks/use-img-picker";
 import { useTheme } from "@/hooks/use-theme";
-import { createClosetItem } from "@/services/api-closet";
 import type { CreateClosetItemInput } from "@/types";
 
 export default function ModalScreen() {

@@ -1,18 +1,15 @@
 import { useAuth } from "@clerk/expo";
 import { useCallback, useEffect, useState } from "react";
 
-import {
-  getClosetItem,
-  updateClosetItem,
-} from "@/services/api-closet";
+import { getClosetItem, updateClosetItem } from "@/api/closet";
 import type { ClosetItemType, ClosetItemUpdate } from "@/types";
 
 export function useClosetItem(id: string) {
   const { getToken } = useAuth();
   const [item, setItem] = useState<ClosetItemType | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "missing" | "error">(
-    "loading",
-  );
+  const [status, setStatus] = useState<
+    "loading" | "ready" | "missing" | "error"
+  >("loading");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {

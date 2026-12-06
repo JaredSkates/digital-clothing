@@ -1,11 +1,11 @@
+import { getMaterialPairScores } from "@/lib/outfit/helpers/material-helper";
+import { listOutfitItems } from "@/lib/outfit/helpers/outfit-helper";
 import type {
   Material,
   MaterialPairScore,
   MaterialResult,
   Outfit,
 } from "@/types";
-import { getMaterialPairScores } from "@/utils/scoring/material-helper";
-import { listOutfitItems } from "@/utils/scoring/outfit-helper";
 
 const fmt = (m: string) => m.replaceAll("-", " ");
 const cap = (s: string) => s.replace(/^./, (c) => c.toUpperCase());

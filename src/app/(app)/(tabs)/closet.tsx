@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { deleteClosetItem } from "@/api/closet";
 import CategoryChips from "@/components/closet/category-chips";
 import ClosetItemCard from "@/components/closet/closet-item-card";
 import ClosetProfileHeader from "@/components/closet/closet-profile-header";
@@ -25,7 +26,6 @@ import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { useClosetItems } from "@/hooks/use-closet-items";
 import { useTheme } from "@/hooks/use-theme";
 import { useCurrentWeather } from "@/providers/weather-provider";
-import { deleteClosetItem } from "@/services/api-closet";
 import type { ClosetItemType } from "@/types";
 import type { WeatherReport } from "@/types/weather";
 import {

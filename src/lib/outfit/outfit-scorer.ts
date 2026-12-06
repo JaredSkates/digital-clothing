@@ -1,4 +1,8 @@
 import { OUTFIT_SCORE_WEIGHTS } from "@/config/weights";
+import {
+  scoreFormalityPreference,
+  scoreStylePreference,
+} from "@/lib/outfit/helpers/outfit-helper";
 import type {
   OccasionProfile,
   Outfit,
@@ -6,10 +10,6 @@ import type {
   ScoredOutfit,
 } from "@/types";
 import { ForecastDetails } from "@/types/weather";
-import {
-  scoreFormalityPreference,
-  scoreStylePreference,
-} from "@/utils/scoring/outfit-helper";
 import { scoreColorHarmony } from "./color-scorer";
 import { scoreMaterialCompatibility } from "./material-scorer";
 import { getSilhouetteScore } from "./silhouette-scorer";

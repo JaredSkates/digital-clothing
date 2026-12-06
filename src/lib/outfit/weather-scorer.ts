@@ -1,9 +1,4 @@
 import { BODY_WARMTH_WEIGHTS, PROTECTION_WEIGHTS } from "@/config/weights";
-import type { Outfit } from "@/types";
-import type {
-  ForecastDetails,
-  WeatherProtectionResult
-} from "@/types/weather";
 import {
   findTargetRain,
   findTargetWarmth,
@@ -13,7 +8,9 @@ import {
   getWeatherPenaltyMultiplier,
   getWeatherWeights,
   scoreRegions,
-} from "@/utils/scoring/weather-helper";
+} from "@/lib/outfit/helpers/weather-helper";
+import type { Outfit } from "@/types";
+import type { ForecastDetails, WeatherProtectionResult } from "@/types/weather";
 
 // An exact match to the warmth target scores 1. Too much or too little warmth lowers the score.
 export function scoreWarmth(outfit: Outfit, feelsLike: number): number {

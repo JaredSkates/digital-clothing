@@ -1,17 +1,20 @@
 import { COLOR_HARMONY_CONFIG as CFG } from "@/config/weights";
-import type { ColorHarmonyOptions, ColorScoreResult, Outfit } from "@/types";
 import {
-    applyColorAdjustments,
-    clamp01,
-    getBaseScheme,
-    getHueClusters,
-    prepareOutfit,
-    round2,
-    separateAchromatics,
-    sumDeltas,
-} from "@/utils/scoring/color-helper";
+  applyColorAdjustments,
+  clamp01,
+  getBaseScheme,
+  getHueClusters,
+  prepareOutfit,
+  round2,
+  separateAchromatics,
+  sumDeltas,
+} from "@/lib/outfit/helpers/color-helper";
+import type { ColorHarmonyOptions, ColorScoreResult, Outfit } from "@/types";
 
-export { getHueClusters, prepareOutfit } from "@/utils/scoring/color-helper";
+export {
+  getHueClusters,
+  prepareOutfit
+} from "@/lib/outfit/helpers/color-helper";
 
 export function scoreColorHarmony(
   outfit: Outfit,

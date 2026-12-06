@@ -1,8 +1,8 @@
-import { OCCASION_PRESETS } from "@/constants/presets";
 import {
-  loadOccasionProfiles,
-  saveOccasionProfiles,
-} from "@/services/occasion-profiles";
+    loadOccasionProfiles,
+    saveOccasionProfiles,
+} from "@/api/occasion-profiles";
+import { OCCASION_PRESETS } from "@/constants/presets";
 import type { OccasionProfile } from "@/types";
 import { useCallback, useEffect, useState } from "react";
 

@@ -1,6 +1,6 @@
-import { useAuth } from "@clerk/expo";
-import { fetchClosetItems } from "@/services/api-closet";
+import { fetchClosetItems } from "@/api/closet";
 import type { ClosetItemType } from "@/types";
+import { useAuth } from "@clerk/expo";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 

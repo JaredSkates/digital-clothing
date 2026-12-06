@@ -1,21 +1,21 @@
 import { TOP_K } from "@/constants/closet";
 import type {
-    CategorizedCloset,
-    ClosetItemType,
-    OccasionProfile,
-    Outfit,
-    ScoredOutfit,
+  CategorizedCloset,
+  ClosetItemType,
+  OccasionProfile,
+  Outfit,
+  ScoredOutfit,
 } from "@/types";
 import type { ForecastDetails } from "../../types/weather";
 import {
-    getOuterwearOptions,
-    groupByCategory,
-    hasRequiredItems,
-    isNotBannedItem,
-    isNotBannedSubCategory,
-    matchesFormality,
-    matchesStyles,
-} from "../../utils/scoring/outfit-helper";
+  getOuterwearOptions,
+  groupByCategory,
+  hasRequiredItems,
+  isNotBannedItem,
+  isNotBannedSubCategory,
+  matchesFormality,
+  matchesStyles,
+} from "./helpers/outfit-helper";
 import { OutfitContext, scoreOutfit } from "./outfit-scorer";
 interface PoolCandidate {
   outfit: ScoredOutfit;

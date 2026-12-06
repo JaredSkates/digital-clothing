@@ -1,10 +1,10 @@
-import { Outfit, SilhouetteResult } from "@/types";
 import {
-    getLowerBulk,
-    getOutfitShape,
-    getUpperBulk,
-    hasValidGarments,
-} from "@/utils/scoring/silhouette-helper";
+  getLowerBulk,
+  getOutfitShape,
+  getUpperBulk,
+  hasValidGarments,
+} from "@/lib/outfit/helpers/silhouette-helper";
+import { Outfit, SilhouetteResult } from "@/types";
 
 export function getSilhouetteScore(outfit: Outfit): SilhouetteResult {
   if (!hasValidGarments(outfit)) {
