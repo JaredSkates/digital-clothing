@@ -1,7 +1,4 @@
-import {
-  WEATHER_RESISTANCE_LEVELS,
-  WARMTH_LEVELS,
-} from "@/constants/closet";
+import { WARMTH_LEVELS, WEATHER_RESISTANCE_LEVELS } from "@/constants/closet";
 import type { ClosetItemType } from "@/types";
 
 export type EditableField =
@@ -14,7 +11,8 @@ export type EditableField =
   | "formality"
   | "style"
   | "warmth"
-  | "resistance"
+  | "waterResistance"
+  | "windResistance"
   | "size"
   | "wornCount";
 
@@ -28,7 +26,8 @@ export const FIELD_LABELS: Record<EditableField, string> = {
   formality: "Formality",
   style: "Style",
   warmth: "Warmth",
-  resistance: "Water/wind resistance",
+  waterResistance: "Water resistance",
+  windResistance: "Wind resistance",
   size: "Size",
   wornCount: "Times worn",
 };
@@ -41,7 +40,8 @@ export const MORE_INFO_FIELDS: EditableField[] = [
   "formality",
   "style",
   "warmth",
-  "resistance",
+  "waterResistance",
+  "windResistance",
   "size",
   "wornCount",
 ];
@@ -51,6 +51,13 @@ export function capitalize(value: string): string {
     .split(/[-_ ]+/)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
+}
+
+function formatResistanceLevel(value: number): string {
+  const label = WEATHER_RESISTANCE_LEVELS.find(
+    (level) => level.value === value,
+  )?.label;
+  return `${value} · ${capitalize(label ?? "unknown")}`;
 }
 
 export function formatField(
@@ -81,18 +88,15 @@ export function formatField(
         ? item.styles.map(capitalize).join(", ")
         : null;
     case "warmth": {
-      const label = WARMTH_LEVELS.find((level) => level.value === item.warmth)?.label;
+      const label = WARMTH_LEVELS.find(
+        (level) => level.value === item.warmth,
+      )?.label;
       return `${item.warmth} · ${capitalize(label ?? "unknown")}`;
     }
-    case "resistance": {
-      const water = WEATHER_RESISTANCE_LEVELS.find(
-        (level) => level.value === item.waterResistance,
-      )?.label;
-      const wind = WEATHER_RESISTANCE_LEVELS.find(
-        (level) => level.value === item.windResistance,
-      )?.label;
-      return `Water: ${capitalize(water ?? "unknown")} · Wind: ${capitalize(wind ?? "unknown")}`;
-    }
+    case "waterResistance":
+      return formatResistanceLevel(item.waterResistance);
+    case "windResistance":
+      return formatResistanceLevel(item.windResistance);
     case "size":
       return item.size;
     case "wornCount":

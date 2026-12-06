@@ -32,6 +32,8 @@ type Value = string | number | null;
 type EditorValue = Value | string[];
 type Option = { value: Value; label: string };
 type MultiSelectField = "material" | "formality" | "style";
+type EditorField = EditableField | "waterResistance" | "windResistance";
+type ResistanceLevel = NonNullable<ClosetItemUpdate["waterResistance"]>;
 
 const NOT_SET: Option = { value: null, label: "Not set" };
 const DANGER = "#FF3B30";
@@ -48,6 +50,25 @@ const PRESET_COLORS = [
   "#800080",
 ];
 
+function fieldLabel(field: EditorField): string {
+  if (field === "waterResistance") return "Water resistance";
+  if (field === "windResistance") return "Wind resistance";
+  return FIELD_LABELS[field];
+}
+
+function parseWeatherResistance(value: EditorValue): ResistanceLevel {
+  if (Array.isArray(value)) {
+    throw new Error("Choose a valid resistance level.");
+  }
+  const match = WEATHER_RESISTANCE_LEVELS.find(
+    (level) => level.value === value,
+  );
+  if (!match) {
+    throw new Error("Choose a valid resistance level.");
+  }
+  return match.value as ResistanceLevel;
+}
+
 function withNotSet(values: readonly string[]): Option[] {
   return [
     NOT_SET,
@@ -55,7 +76,7 @@ function withNotSet(values: readonly string[]): Option[] {
   ];
 }
 
-function optionsFor(field: EditableField, item: ClosetItemType): Option[] {
+function optionsFor(field: EditorField, item: ClosetItemType): Option[] {
   switch (field) {
     case "category":
       return CATEGORIES.map((category) => ({
@@ -80,21 +101,21 @@ function optionsFor(field: EditableField, item: ClosetItemType): Option[] {
         value: level.value,
         label: `${level.value} · ${capitalize(level.label)}`,
       }));
-    case "resistance":
-      return WEATHER_RESISTANCE_LEVELS.map((level) => ({
-        value: level.value,
-        label: `${level.value} · ${capitalize(level.label)}`,
-      }));
+    case "waterResistance":
+    case "windResistance":
     default:
       return [];
   }
 }
 
-function isMultiSelectField(field: EditableField): field is MultiSelectField {
+function isMultiSelectField(field: EditorField): field is MultiSelectField {
   return field === "material" || field === "formality" || field === "style";
 }
 
-function selectedValues(field: MultiSelectField, item: ClosetItemType): string[] {
+function selectedValues(
+  field: MultiSelectField,
+  item: ClosetItemType,
+): string[] {
   switch (field) {
     case "material":
       return item.materials ?? [];
@@ -106,13 +127,13 @@ function selectedValues(field: MultiSelectField, item: ClosetItemType): string[]
 }
 
 type ItemFieldEditorProps = {
-  field: EditableField;
+  field: EditorField;
   item: ClosetItemType;
   onSave: (changes: ClosetItemUpdate) => Promise<void>;
   onClose: () => void;
 };
 
-function selectedValue(field: EditableField, item: ClosetItemType): unknown {
+function selectedValue(field: EditorField, item: ClosetItemType): unknown {
   switch (field) {
     case "subcategory":
       return item.subCategory;
@@ -124,15 +145,17 @@ function selectedValue(field: EditableField, item: ClosetItemType): unknown {
       return item.formalities[0] ?? null;
     case "style":
       return item.styles[0] ?? null;
-    case "resistance":
+    case "waterResistance":
       return item.waterResistance;
+    case "windResistance":
+      return item.windResistance;
     default:
       return item[field];
   }
 }
 
 function toChanges(
-  field: EditableField,
+  field: EditorField,
   value: EditorValue,
   item: ClosetItemType,
 ): ClosetItemUpdate {
@@ -213,20 +236,10 @@ function toChanges(
       if (warmth === undefined) throw new Error("Choose a valid warmth level.");
       return { warmth };
     }
-    case "resistance": {
-      if (Array.isArray(value)) {
-        throw new Error("Choose a valid resistance level.");
-      }
-      const resistance = WEATHER_RESISTANCE_LEVELS.find(
-        (level) => level.value === value,
-      )?.value;
-      if (resistance === undefined)
-        throw new Error("Choose a valid resistance level.");
-      return {
-        waterResistance: resistance,
-        windResistance: resistance,
-      };
-    }
+    case "waterResistance":
+      return { waterResistance: parseWeatherResistance(value) };
+    case "windResistance":
+      return { windResistance: parseWeatherResistance(value) };
     case "size":
       if (Array.isArray(value)) throw new Error("Enter a valid size.");
       return { size: typeof value === "string" ? value : null };
@@ -348,7 +361,7 @@ export default function ItemFieldEditor({
             >
               <Ionicons name="close" size={24} color={theme.text} />
             </Pressable>
-            <ThemedText type="smallBold">{FIELD_LABELS[field]}</ThemedText>
+            <ThemedText type="smallBold">{fieldLabel(field)}</ThemedText>
             <View style={styles.spacer} />
           </View>
 
