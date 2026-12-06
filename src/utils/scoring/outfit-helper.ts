@@ -100,7 +100,7 @@ export function listOutfitItems(outfit: Outfit): ClosetItemType[] {
   );
 }
 
-export function scorePreference(
+export function scoreStylePreference(
   outfit: Outfit,
   preferredValues: string[],
   getValues: (item: ClosetItemType) => string[],
@@ -111,13 +111,29 @@ export function scorePreference(
     .map(getValues)
     .filter((values) => values.length > 0);
 
-  if (itemsWithMetadata.length === 0) return null;
+  if (itemsWithMetadata.length === 0) return 0.5;
 
   const matchingItems = itemsWithMetadata.filter((values) =>
     values.some((value) => preferredValues.includes(value)),
   );
 
   return matchingItems.length / itemsWithMetadata.length;
+}
+
+export function scoreFormalityPreference(
+  outfit: Outfit,
+  preferred: Formality[],
+): number | null {
+  if (preferred.length === 0) return null;
+  const max = FORMALITIES.length - 1;
+  const targets = preferred.map(getRank);
+
+  const scores = listOutfitItems(outfit)
+    .flatMap((item) => item.formalities.map(getRank))
+    .map((r) => 1 - Math.min(...targets.map((t) => Math.abs(r - t))) / max);
+
+  if (scores.length === 0) return null;
+  return scores.reduce((a, b) => a + b, 0) / scores.length;
 }
 
 // ============================ OUTERWEAR OPTIONS ============================

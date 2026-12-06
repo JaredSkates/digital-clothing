@@ -1,13 +1,14 @@
+import { useAuth } from "@clerk/expo";
 import { useCallback, useEffect, useState } from "react";
 
 import {
   getClosetItem,
   updateClosetItem,
-  type ClosetItemUpdate,
 } from "@/services/api-closet";
-import type { ClosetItemType } from "@/types";
+import type { ClosetItemType, ClosetItemUpdate } from "@/types";
 
 export function useClosetItem(id: string) {
+  const { getToken } = useAuth();
   const [item, setItem] = useState<ClosetItemType | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "missing" | "error">(
     "loading",
@@ -19,7 +20,7 @@ export function useClosetItem(id: string) {
     setStatus("loading");
     setError(null);
 
-    getClosetItem(id)
+    getClosetItem(id, getToken)
       .then((found) => {
         if (cancelled) return;
         setItem(found);
@@ -36,23 +37,23 @@ export function useClosetItem(id: string) {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [getToken, id]);
 
   // Errors are thrown so the caller can show them next to the field being edited
   const save = useCallback(
     async (changes: ClosetItemUpdate) => {
-      const updated = await updateClosetItem(id, changes);
+      const updated = await updateClosetItem(id, getToken, changes);
       setItem(updated);
     },
-    [id],
+    [getToken, id],
   );
 
   const changePhoto = useCallback(
     async (uri: string) => {
-      const updated = await updateClosetItem(id, { imgUri: uri });
+      const updated = await updateClosetItem(id, getToken, { imgUri: uri });
       setItem(updated);
     },
-    [id],
+    [getToken, id],
   );
 
   return { item, status, error, save, changePhoto };

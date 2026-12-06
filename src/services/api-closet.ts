@@ -62,10 +62,7 @@ function parseClosetItem(value: unknown): ClosetItemType {
 
   const createdAt = new Date(value.createdAt);
   const updatedAt = new Date(value.updatedAt);
-  if (
-    Number.isNaN(createdAt.getTime()) ||
-    Number.isNaN(updatedAt.getTime())
-  ) {
+  if (Number.isNaN(createdAt.getTime()) || Number.isNaN(updatedAt.getTime())) {
     throw new Error("Closet API returned invalid item timestamps.");
   }
 
@@ -78,9 +75,7 @@ function parseClosetItem(value: unknown): ClosetItemType {
     createdAt,
     updatedAt,
     lastWornAt:
-      typeof value.lastWornAt === "string"
-        ? new Date(value.lastWornAt)
-        : null,
+      typeof value.lastWornAt === "string" ? new Date(value.lastWornAt) : null,
     deletedAt:
       typeof value.deletedAt === "string" ? new Date(value.deletedAt) : null,
   };
@@ -142,7 +137,8 @@ export async function updateClosetItem(
   if (!response.ok) throw await getResponseError(response);
   if (response.status === 204) {
     const updated = await getClosetItem(id, getToken);
-    if (!updated) throw new Error("The updated closet item could not be loaded.");
+    if (!updated)
+      throw new Error("The updated closet item could not be loaded.");
     return updated;
   }
   return parseClosetItem(await response.json());

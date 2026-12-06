@@ -6,7 +6,10 @@ import type {
   ScoredOutfit,
 } from "@/types";
 import { ForecastDetails } from "@/types/weather";
-import { scorePreference } from "@/utils/outfit-helper";
+import {
+  scoreFormalityPreference,
+  scoreStylePreference,
+} from "@/utils/scoring/outfit-helper";
 import { scoreColorHarmony } from "./color-scorer";
 import { scoreMaterialCompatibility } from "./material-scorer";
 import { getSilhouetteScore } from "./silhouette-scorer";
@@ -51,22 +54,17 @@ export function scoreOutfit(
   const preferredStyles = context.occasion.preferredStyles ?? [];
 
   const breakdown = {
-    styleRelevance: scorePreference(
+    styleRelevance: scoreStylePreference(
       outfit,
       preferredStyles,
       (item) => item.styles,
     ),
-    formality: scorePreference(
-      outfit,
-      preferredFormalities,
-      (item) => item.formalities,
-    ),
+    formality: scoreFormalityPreference(outfit, preferredFormalities),
     weatherProtection: scoreWeatherProtection(outfit, context.weather),
     colorHarmony: scoreColorHarmony(outfit),
     silhouette: getSilhouetteScore(outfit),
     materialCompatibility: scoreMaterialCompatibility(outfit),
   };
-
   return {
     outfit,
     breakdown,

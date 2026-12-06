@@ -8,13 +8,13 @@ import type {
 } from "@/types";
 
 export const OUTFIT_SCORE_WEIGHTS = {
-  weatherProtection: 0.25,
+  weatherProtection: 0.28,
   formality: 0.22,
-  colorHarmony: 0.18,
-  silhouette: 0.16,
-  materialCompatibility: 0.02,
-  styleRelevance: 0.09,
-} as const satisfies Partial<Record<keyof OutfitScoreBreakdown, number>>;
+  styleRelevance: 0.15,
+  colorHarmony: 0.15,
+  silhouette: 0.13,
+  materialCompatibility: 0.07,
+} as const satisfies Record<keyof OutfitScoreBreakdown, number>;
 
 export const BODY_WARMTH_WEIGHTS: RegionValues = {
   upperBody: 0.6,
@@ -61,7 +61,7 @@ export const COLOR_HARMONY_CONFIG = {
   fallbackWeight: 0.5,
 
   analogousMaxGap: 40,
-  complementaryMinGap: 145,
+  complementaryMinGap: 140,
   triadicTolerance: 15,
 
   // --- clustering ---

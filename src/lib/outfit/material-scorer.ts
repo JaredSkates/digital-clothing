@@ -1,6 +1,6 @@
 import type { Material, Outfit } from "@/types";
-import { listOutfitItems } from "@/utils/outfit-helper";
-import { getMaterialPairScores } from "@/utils/material-helper";
+import { getMaterialPairScores } from "@/utils/scoring/material-helper";
+import { listOutfitItems } from "@/utils/scoring/outfit-helper";
 
 /**
  * Scores material cohesion from known garment pairs (0 to 1).

@@ -1,47 +1,171 @@
 import type {
+  CreateClosetItemInput,
   Fit,
   GarmentTypes,
   Length,
-  NewClosetItemType,
   OccasionProfile,
   Silhouette,
   SubCategory,
 } from "@/types";
 
-export const SUBCATEGORY_DEFAULTS: Partial<
-  Record<
-    SubCategory,
-    Partial<Pick<NewClosetItemType, "warmth" | "formalities">>
+type SubcategoryDefaults = Partial<
+  Pick<
+    CreateClosetItemInput,
+    | "fit"
+    | "formalities"
+    | "length"
+    | "materials"
+    | "silhouette"
+    | "warmth"
   >
+>;
+
+export const SUBCATEGORY_DEFAULTS: Partial<
+  Record<SubCategory, SubcategoryDefaults>
 > = {
   // Tops
-  "t-shirt": { warmth: 1, formalities: ["casual"] },
-  "long-sleeve": { warmth: 2, formalities: ["casual", "smart-casual"] },
-  blouse: { warmth: 1, formalities: ["smart-casual", "business-casual"] },
+  "t-shirt": {
+    warmth: 1,
+    formalities: ["casual"],
+    materials: ["cotton"],
+    fit: "regular",
+    length: "hip",
+  },
+  polo: {
+    warmth: 1,
+    formalities: ["casual", "smart-casual"],
+    materials: ["cotton"],
+    fit: "regular",
+    length: "hip",
+  },
+  "long-sleeve": {
+    warmth: 2,
+    formalities: ["casual", "smart-casual"],
+    materials: ["cotton"],
+    fit: "regular",
+    length: "hip",
+  },
+  blouse: {
+    warmth: 1,
+    formalities: ["smart-casual", "business-casual"],
+    materials: ["cotton"],
+    fit: "regular",
+    length: "hip",
+  },
   "button-down": {
     warmth: 2,
     formalities: ["smart-casual", "business-casual", "formal"],
+    materials: ["cotton"],
+    fit: "regular",
+    length: "hip",
   },
-  hoodie: { warmth: 3, formalities: ["casual"] },
-  sweater: { warmth: 3, formalities: ["casual", "smart-casual"] },
-  cardigan: { warmth: 2, formalities: ["smart-casual", "business-casual"] },
+  hoodie: {
+    warmth: 3,
+    formalities: ["casual"],
+    materials: ["fleece"],
+    fit: "relaxed",
+    length: "hip",
+  },
+  sweater: {
+    warmth: 3,
+    formalities: ["casual", "smart-casual"],
+    materials: ["knit"],
+    fit: "regular",
+    length: "hip",
+  },
+  cardigan: {
+    warmth: 2,
+    formalities: ["smart-casual", "business-casual"],
+    materials: ["knit"],
+    fit: "regular",
+    length: "hip",
+  },
 
   // Bottoms
-  shorts: { warmth: 0, formalities: ["casual"] },
-  skirt: { warmth: 1, formalities: ["casual", "smart-casual"] },
-  jeans: { warmth: 2, formalities: ["casual", "smart-casual"] },
-  pants: { warmth: 2, formalities: ["smart-casual", "business-casual"] },
-  leggings: { warmth: 2, formalities: ["casual"] },
-  sweatpants: { warmth: 2, formalities: ["casual"] },
+  shorts: {
+    warmth: 0,
+    formalities: ["casual"],
+    materials: ["cotton"],
+    fit: "regular",
+    length: "knee",
+  },
+  skirt: {
+    warmth: 1,
+    formalities: ["casual", "smart-casual"],
+    fit: "regular",
+    silhouette: "a-line",
+    length: "knee",
+  },
+  jeans: {
+    warmth: 2,
+    formalities: ["casual", "smart-casual"],
+    materials: ["denim"],
+    fit: "regular",
+    silhouette: "straight",
+    length: "full",
+  },
+  pants: {
+    warmth: 2,
+    formalities: ["smart-casual", "business-casual"],
+    materials: ["cotton"],
+    fit: "regular",
+    silhouette: "straight",
+    length: "full",
+  },
+  leggings: {
+    warmth: 2,
+    formalities: ["casual"],
+    materials: ["knit"],
+    fit: "skinny",
+    length: "ankle",
+  },
+  sweatpants: {
+    warmth: 2,
+    formalities: ["casual"],
+    materials: ["fleece"],
+    fit: "relaxed",
+    silhouette: "tapered",
+    length: "ankle",
+  },
 
   // One-Pieces
-  dress: { warmth: 2, formalities: ["smart-casual", "formal"] },
-  jumpsuit: { warmth: 2, formalities: ["casual", "smart-casual"] },
+  dress: {
+    warmth: 2,
+    formalities: ["smart-casual", "formal"],
+    fit: "regular",
+    silhouette: "a-line",
+    length: "midi",
+  },
+  jumpsuit: {
+    warmth: 2,
+    formalities: ["casual", "smart-casual"],
+    fit: "regular",
+    silhouette: "straight",
+    length: "full",
+  },
 
   // Outerwear
-  jacket: { warmth: 2, formalities: ["casual", "smart-casual"] },
-  coat: { warmth: 4, formalities: ["smart-casual", "business-casual"] },
-  blazer: { warmth: 2, formalities: ["business-casual", "formal"] },
+  jacket: {
+    warmth: 2,
+    formalities: ["casual", "smart-casual"],
+    fit: "regular",
+    silhouette: "straight",
+    length: "hip",
+  },
+  coat: {
+    warmth: 4,
+    formalities: ["smart-casual", "business-casual"],
+    fit: "regular",
+    silhouette: "straight",
+    length: "knee",
+  },
+  blazer: {
+    warmth: 2,
+    formalities: ["business-casual", "formal"],
+    fit: "regular",
+    silhouette: "straight",
+    length: "hip",
+  },
 
   // Shoes
   sneakers: { warmth: 1, formalities: ["casual"] },

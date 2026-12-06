@@ -36,7 +36,18 @@ export type WeatherResistance =
   (typeof WEATHER_RESISTANCE_LEVELS)[number]["value"]; // 0 | 1 | 2 | 3
 
 export type ClosetItemType = typeof ClosetItem.$inferSelect;
-export type NewClosetItemType = typeof ClosetItem.$inferInsert;
+export type CreateClosetItemInput = Omit<
+  ClosetItemType,
+  | "id"
+  | "userId"
+  | "createdAt"
+  | "updatedAt"
+  | "deletedAt"
+  | "lastWornAt"
+  | "wornCount"
+>;
+export type ClosetItemUpdate = Partial<CreateClosetItemInput> &
+  Pick<Partial<ClosetItemType>, "wornCount">;
 export type CategorizedCloset = Record<Category, ClosetItemType[]>;
 export type GarmentItem = ClosetItemType & {
   category: GarmentTypes;
