@@ -2,10 +2,7 @@ import { useMemo } from "react";
 
 import type { ClosetItemType, OccasionProfile, ScoredOutfit } from "@/types";
 import type { ForecastDetails } from "@/types/weather";
-import {
-  EmptyPickCard,
-  type Slot,
-} from "./recommendation/recommendation-card";
+import { EmptyPickCard, type Slot } from "./recommendation/recommendation-card";
 import {
   RecommendationErrorCard,
   RecommendationLoadingCard,

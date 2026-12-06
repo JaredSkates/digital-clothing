@@ -1,6 +1,6 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
-import { ImagePlus, Shirt } from "lucide-react-native";
+import { Globe, ImagePlus } from "lucide-react-native";
 import { Pressable, StyleSheet, View, useColorScheme } from "react-native";
 
 import { Colors } from "@/constants/theme";
@@ -22,6 +22,11 @@ export default function AppTabs() {
   const handleImagePress = () => {
     setIsMenuOpen(false);
     router.push("/modal");
+  };
+
+  const handleWebPress = () => {
+    setIsMenuOpen(false);
+    // TODO: Navigate to web URL import flow (e.g. router.push("/modal?mode=web"))
   };
 
   const insets = useSafeAreaInsets();
@@ -101,32 +106,34 @@ export default function AppTabs() {
 
         {isMenuOpen && (
           <>
-            {/* Action Button 1 */}
+            {/* Action Button 1: Add from photo */}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Add clothing from a photo"
-              style={[
+              style={({ pressed }) => [
                 styles.fab,
                 styles.actionFab,
                 { backgroundColor: colors.backgroundCard },
+                pressed && styles.fabPressed,
               ]}
               onPress={handleImagePress}
             >
               <ImagePlus size={24} color={colors.primary} strokeWidth={2.5} />
             </Pressable>
 
-            {/* Action Button 2 */}
+            {/* Action Button 2: Add from web (placeholder) */}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Add clothing manually"
-              style={[
+              accessibilityLabel="Add clothing from the web"
+              style={({ pressed }) => [
                 styles.fab,
                 styles.actionFab,
                 { backgroundColor: colors.backgroundCard },
+                pressed && styles.fabPressed,
               ]}
-              onPress={handleImagePress}
+              onPress={handleWebPress}
             >
-              <Shirt size={24} color={colors.primary} strokeWidth={2.5} />
+              <Globe size={24} color={colors.primary} strokeWidth={2.5} />
             </Pressable>
           </>
         )}

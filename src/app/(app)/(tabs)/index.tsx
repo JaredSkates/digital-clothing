@@ -24,7 +24,7 @@ import {
 
 import RecentlyAdded from "@/components/closet/recently-added";
 import OutfitRecommendations, {
-  Slot,
+  type Slot,
 } from "@/components/outfits/outfit-recommendations";
 import WeatherCard from "@/components/outfits/weather-card";
 import { ThemedText } from "@/components/ui/themed-text";
@@ -59,10 +59,6 @@ function getGreeting(): string {
   if (hour < 12) return "Good morning";
   if (hour < 18) return "Good afternoon";
   return "Good evening";
-}
-
-function setEditSlot(slot: Slot) {
-  return null;
 }
 
 // Fades and lifts its content in when it mounts. Remount it (with a new key)
@@ -145,6 +141,20 @@ export default function HomeScreen() {
       setRefreshing(false);
     }
   }, [reload]);
+
+  // --- Outfit recommendation placeholders ---
+  const handleWear = (_outfit: unknown) => {
+    // TODO: Increment wornCount for each item in the outfit and log wear history
+  };
+
+  const handleTryOn = (_outfit: unknown) => {
+    // TODO: Open virtual try-on flow with the selected outfit items
+  };
+
+  const handleEditSlot = (_slot: Slot) => {
+    // TODO: Open item picker modal for this slot so the user can swap the piece
+  };
+  // ------------------------------------------
 
   const weatherReport: WeatherReport | null = weather
     ? { ...weather, locationName }
@@ -270,14 +280,14 @@ export default function HomeScreen() {
             <FadeSlideIn key={selectedOccasion.id}>
               <OutfitRecommendations
                 closet={items}
-                onEditSlot={(slot) => {
-                  setEditSlot(slot);
-                }}
                 occasion={selectedOccasion}
                 weather={weather ?? undefined}
                 loading={loading}
                 error={error}
                 onRetry={() => void reload()}
+                onWear={handleWear}
+                onTryOn={handleTryOn}
+                onEditSlot={handleEditSlot}
               />
             </FadeSlideIn>
           ) : (
