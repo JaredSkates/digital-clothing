@@ -3,8 +3,8 @@ import { ReactNode, useState } from "react";
 import { Pressable, StyleSheet } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
+import { ThemedText } from "@/components/ui/themed-text";
+import { ThemedView } from "@/components/ui/themed-view";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 
@@ -26,7 +26,7 @@ export default function MoreInfo({ children, onToggle }: MoreInfoProps) {
   };
 
   return (
-    <ThemedView type="backgroundElement" style={styles.card}>
+    <ThemedView type="backgroundCard" style={styles.card}>
       <Pressable
         onPress={handlePress}
         accessibilityRole="button"

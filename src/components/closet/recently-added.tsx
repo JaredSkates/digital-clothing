@@ -1,11 +1,12 @@
+import { Image } from "expo-image";
+import { useRouter } from "expo-router";
 import { useMemo, type ReactNode } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ThemedText } from "@/components/ui/themed-text";
+import { ThemedView } from "@/components/ui/themed-view";
 import { Spacing } from "@/constants/theme";
-import { useTheme } from "@/hooks/use-theme";
 import type { ClosetItemType } from "@/types";
 
 type Props = {
@@ -15,7 +16,7 @@ type Props = {
   limit?: number;
 };
 
-const CARD_WIDTH = 132;
+const CARD_WIDTH = 168;
 const CARD_GAP = 10;
 
 // Reads a timestamp if the item has one. Adjust the field names to match
@@ -35,18 +36,18 @@ function getRecentItems(items: ClosetItemType[], limit: number) {
 
   const ordered = hasTimes
     ? [...items].sort((a, b) => (getAddedTime(b) ?? 0) - (getAddedTime(a) ?? 0))
-    : [...items].reverse();
+    : [...items];
 
   return ordered.slice(0, limit);
 }
 
-// Soft background tint taken from the garment's own color.
-function tintFor(hex: string | undefined, fallback: string): string {
-  return hex && /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}24` : fallback;
-}
-
-function RecentCard({ item }: { item: ClosetItemType }) {
-  const theme = useTheme();
+function RecentCard({
+  item,
+  onPress,
+}: {
+  item: ClosetItemType;
+  onPress: () => void;
+}) {
   const details = [
     item.fit,
     item.silhouette,
@@ -56,42 +57,42 @@ function RecentCard({ item }: { item: ClosetItemType }) {
     .join(" · ");
 
   return (
-    <ThemedView type="backgroundElement" style={[styles.card, styles.shadow]}>
-      {/* Swap this swatch for an <Image> once closet items have photos. */}
-      <View
-        style={[
-          styles.preview,
-          { backgroundColor: tintFor(item.colorHex, theme.backgroundSelected) },
-        ]}
-      >
-        <View
-          style={[
-            styles.swatch,
-            {
-              backgroundColor: item.colorHex,
-              borderColor: theme.textSecondary,
-            },
-          ]}
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`View ${item.name} in your closet`}
+      style={({ pressed }) => pressed && styles.pressed}
+    >
+      <ThemedView type="backgroundCard" style={[styles.card, styles.shadow]}>
+        <Image
+          source={{ uri: item.imgUri }}
+          style={styles.preview}
+          contentFit="cover"
+          transition={150}
         />
-      </View>
-      <View style={styles.cardText}>
-        <ThemedText type="smallBold" numberOfLines={1}>
-          {item.name}
-        </ThemedText>
-        {details ? (
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-            {details}
+        <View style={styles.cardText}>
+          <ThemedText type="smallBold" numberOfLines={1}>
+            {item.name}
           </ThemedText>
-        ) : null}
-      </View>
-    </ThemedView>
+          {details ? (
+            <ThemedText
+              type="small"
+              themeColor="textSecondary"
+              numberOfLines={1}
+            >
+              {details}
+            </ThemedText>
+          ) : null}
+        </View>
+      </ThemedView>
+    </Pressable>
   );
 }
 
 function MessageCard({ title, message }: { title: string; message: string }) {
   return (
     <ThemedView
-      type="backgroundElement"
+      type="backgroundCard"
       style={[styles.messageCard, styles.shadow]}
     >
       <ThemedText type="smallBold">{title}</ThemedText>
@@ -110,6 +111,7 @@ export default function RecentlyAdded({
   error = null,
   limit = 8,
 }: Props) {
+  const router = useRouter();
   const recent = useMemo(() => getRecentItems(items, limit), [items, limit]);
 
   let body: ReactNode;
@@ -152,7 +154,16 @@ export default function RecentlyAdded({
         contentContainerStyle={styles.list}
       >
         {recent.map((item) => (
-          <RecentCard key={item.id} item={item} />
+          <RecentCard
+            key={item.id}
+            item={item}
+            onPress={() =>
+              router.push({
+                pathname: "/item/[id]",
+                params: { id: item.id },
+              })
+            }
+          />
         ))}
       </ScrollView>
     );
@@ -198,16 +209,10 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   preview: {
-    height: 96,
+    width: "100%",
+    aspectRatio: 1,
     borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  swatch: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: StyleSheet.hairlineWidth,
+    overflow: "hidden",
   },
   messageCard: {
     borderRadius: 20,
@@ -224,7 +229,7 @@ const styles = StyleSheet.create({
   },
   skeletonCard: {
     width: CARD_WIDTH,
-    height: 150,
+    height: 218,
     borderRadius: 20,
     flexShrink: 0,
   },
@@ -232,4 +237,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     paddingBottom: 4,
   },
+  pressed: { opacity: 0.8 },
 });

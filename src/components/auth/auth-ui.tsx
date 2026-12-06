@@ -32,10 +32,12 @@ export function Screen({
         contentContainerStyle={s.content}
         keyboardShouldPersistTaps="handled"
       >
-        <ThemedText type="subtitle">{title}</ThemedText>
-        {subtitle ? (
-          <ThemedText themeColor="textSecondary">{subtitle}</ThemedText>
-        ) : null}
+        <View style={{ gap: Spacing.two }}>
+          <ThemedText type="subtitle">{title}</ThemedText>
+          {subtitle ? (
+            <ThemedText themeColor="textSecondary">{subtitle}</ThemedText>
+          ) : null}
+        </View>
         {children}
       </ScrollView>
     </ThemedView>
@@ -56,7 +58,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
         <View
           style={[
             s.passwordInput,
-            { backgroundColor: theme.backgroundElement },
+            { backgroundColor: theme.backgroundCard },
           ]}
         >
           <TextInput
@@ -89,7 +91,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
           {...props}
           style={[
             s.input,
-            { color: theme.text, backgroundColor: theme.backgroundElement },
+            { color: theme.text, backgroundColor: theme.backgroundCard },
           ]}
         />
       )}
@@ -121,7 +123,9 @@ export function Button({
       ]}
     >
       {link ? (
-        <ThemedText type="linkPrimary">{title}</ThemedText>
+        <ThemedText type="link" themeColor="text">
+          {title}
+        </ThemedText>
       ) : (
         <ThemedText type="smallBold" themeColor="primaryText">
           {title}
@@ -136,13 +140,13 @@ export function Divider({ label = "OR" }: { label?: string }) {
   return (
     <View style={s.divider}>
       <View
-        style={[s.dividerLine, { backgroundColor: theme.backgroundSelected }]}
+        style={[s.dividerLine, { backgroundColor: theme.backgroundForeground }]}
       />
       <ThemedText type="small" themeColor="textSecondary">
         {label}
       </ThemedText>
       <View
-        style={[s.dividerLine, { backgroundColor: theme.backgroundSelected }]}
+        style={[s.dividerLine, { backgroundColor: theme.backgroundForeground }]}
       />
     </View>
   );
@@ -177,10 +181,11 @@ export function GoogleSignInButton({
         s.googleButton,
         {
           flexDirection: "row",
-          gap: Spacing.two,
-          backgroundColor: theme.backgroundElement,
+          gap: Spacing.three,
+          backgroundColor: theme.backgroundCard,
           shadowColor: "#000",
-          borderColor: theme.backgroundElement,
+          borderColor: "#dddddd",
+          borderWidth: 1,
           shadowRadius: 5,
         },
         disabled && { opacity: 0.6 },
@@ -208,7 +213,7 @@ const s = StyleSheet.create({
   },
   input: { borderRadius: Spacing.two, padding: Spacing.three, fontSize: 16 },
   passwordInput: {
-    borderRadius: Spacing.two,
+    borderRadius: Spacing.one,
     flexDirection: "row",
     alignItems: "center",
   },

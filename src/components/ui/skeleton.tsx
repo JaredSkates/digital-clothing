@@ -15,7 +15,7 @@ export function Skeleton({ style, color }: SkeletonProps) {
       importantForAccessibility="no"
       style={[
         styles.base,
-        { backgroundColor: color ?? theme.backgroundSelected },
+        { backgroundColor: color ?? theme.backgroundForeground },
         style,
       ]}
     />

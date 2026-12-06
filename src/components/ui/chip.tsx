@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { ThemedText } from "@/components/themed-text";
+import { ThemedText } from "@/components/ui/themed-text";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 
@@ -22,8 +22,8 @@ export default function Chip({ label, selected, onPress, swatch }: ChipProps) {
       style={({ pressed }) => [
         styles.chip,
         {
-          backgroundColor: selected ? theme.primary : theme.backgroundElement,
-          borderColor: selected ? theme.primary : theme.backgroundSelected,
+          backgroundColor: selected ? theme.selection : theme.backgroundCard,
+          borderColor: selected ? theme.selection : theme.backgroundForeground,
         },
         pressed && styles.pressed,
       ]}
@@ -33,7 +33,7 @@ export default function Chip({ label, selected, onPress, swatch }: ChipProps) {
       ) : null}
       <ThemedText
         type="small"
-        themeColor={selected ? "primaryText" : "text"}
+        themeColor={selected ? "backgroundCard" : "text"}
       >
         {label}
       </ThemedText>

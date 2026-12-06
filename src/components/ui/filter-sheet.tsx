@@ -2,33 +2,29 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import Chip from "@/components/chip";
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
+import Chip from "@/components/ui/chip";
+import { ThemedText } from "@/components/ui/themed-text";
+import { ThemedView } from "@/components/ui/themed-view";
 import {
-  CATEGORIES,
-  FITS,
-  FORMALITIES,
-  MATERIALS,
-  STYLES,
-  WEATHER_RESISTANCE_LEVELS,
-  WARMTH_LEVELS,
+    CATEGORIES,
+    FITS,
+    FORMALITIES,
+    MATERIALS,
+    STYLES,
+    WARMTH_LEVELS,
+    WEATHER_RESISTANCE_LEVELS,
 } from "@/constants/closet";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import type {
-  Category,
-  WeatherResistance,
-  WarmthLevel,
-} from "@/types";
+import type { Category, WarmthLevel, WeatherResistance } from "@/types";
 import {
-  ClosetFilters,
-  EMPTY_FILTERS,
-  WornFilter,
-  countActiveFilters,
-  pruneFilters,
-  subcategoryOptions,
-  toggle,
+    ClosetFilters,
+    EMPTY_FILTERS,
+    WornFilter,
+    countActiveFilters,
+    pruneFilters,
+    subcategoryOptions,
+    toggle,
 } from "@/utils/closet-filter";
 import { capitalize } from "@/utils/closet-item";
 
@@ -138,7 +134,7 @@ export default function FilterSheet({
     WEATHER_RESISTANCE_LEVELS.map((level) => ({
       value: level.value,
       label: `${level.value} · ${capitalize(level.label)}`,
-  }));
+    }));
 
   return (
     <Modal
@@ -220,7 +216,9 @@ export default function FilterSheet({
               title="Fit"
               options={optionsOf(FITS)}
               selected={filters.fits}
-              onToggle={(value) => update({ fits: toggle(filters.fits, value) })}
+              onToggle={(value) =>
+                update({ fits: toggle(filters.fits, value) })
+              }
             />
 
             <ChipSection
@@ -264,7 +262,9 @@ export default function FilterSheet({
               options={sizeOptions}
               selected={filters.sizes}
               emptyText="Sizes appear here once an item has one."
-              onToggle={(value) => update({ sizes: toggle(filters.sizes, value) })}
+              onToggle={(value) =>
+                update({ sizes: toggle(filters.sizes, value) })
+              }
             />
 
             <ChipSection

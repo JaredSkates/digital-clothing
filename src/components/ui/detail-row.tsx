@@ -1,7 +1,7 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { ThemedText } from "@/components/themed-text";
+import { ThemedText } from "@/components/ui/themed-text";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 
@@ -43,7 +43,11 @@ export default function DetailRow({
         >
           {value ?? "Add"}
         </ThemedText>
-        <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+        <Ionicons
+          name="chevron-forward"
+          size={16}
+          color={theme.textSecondary}
+        />
       </View>
     </Pressable>
   );

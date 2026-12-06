@@ -10,8 +10,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
+import { ThemedText } from "@/components/ui/themed-text";
+import { ThemedView } from "@/components/ui/themed-view";
 import {
   CATEGORIES,
   FITS,
@@ -19,18 +19,19 @@ import {
   MATERIALS,
   STYLES,
   SUB_CATEGORIES,
-  WEATHER_RESISTANCE_LEVELS,
   WARMTH_LEVELS,
+  WEATHER_RESISTANCE_LEVELS,
 } from "@/constants/closet";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import type { ClosetItemType } from "@/types";
-import type { ClosetItemUpdate } from "@/services/api-closet";
+import type { ClosetItemType, ClosetItemUpdate } from "@/types";
 import { EditableField, FIELD_LABELS, capitalize } from "@/utils/closet-item";
 import { normalizeHex } from "@/utils/color";
 
 type Value = string | number | null;
+type EditorValue = Value | string[];
 type Option = { value: Value; label: string };
+type MultiSelectField = "material" | "formality" | "style";
 
 const NOT_SET: Option = { value: null, label: "Not set" };
 const DANGER = "#FF3B30";
@@ -89,6 +90,21 @@ function optionsFor(field: EditableField, item: ClosetItemType): Option[] {
   }
 }
 
+function isMultiSelectField(field: EditableField): field is MultiSelectField {
+  return field === "material" || field === "formality" || field === "style";
+}
+
+function selectedValues(field: MultiSelectField, item: ClosetItemType): string[] {
+  switch (field) {
+    case "material":
+      return item.materials ?? [];
+    case "formality":
+      return item.formalities;
+    case "style":
+      return item.styles;
+  }
+}
+
 type ItemFieldEditorProps = {
   field: EditableField;
   item: ClosetItemType;
@@ -117,7 +133,7 @@ function selectedValue(field: EditableField, item: ClosetItemType): unknown {
 
 function toChanges(
   field: EditableField,
-  value: Value,
+  value: EditorValue,
   item: ClosetItemType,
 ): ClosetItemUpdate {
   switch (field) {
@@ -140,44 +156,84 @@ function toChanges(
       return { subCategory };
     }
     case "color": {
+      if (Array.isArray(value)) throw new Error("Enter a valid hex color.");
       const colorHex = normalizeHex(typeof value === "string" ? value : null);
       if (!colorHex) throw new Error("Enter a valid hex color.");
       return { colorHex };
     }
     case "material": {
-      const material = MATERIALS.find((candidate) => candidate === value);
-      return { materials: material ? [material] : [] };
+      if (!Array.isArray(value)) {
+        throw new Error("Choose one or more valid materials.");
+      }
+      const materials = value.filter(
+        (candidate): candidate is (typeof MATERIALS)[number] =>
+          MATERIALS.some((material) => material === candidate),
+      );
+      if (materials.length !== value.length || materials.length > 2) {
+        throw new Error("Choose up to two valid materials.");
+      }
+      return { materials };
     }
     case "fit": {
+      if (Array.isArray(value)) throw new Error("Choose a valid fit.");
       const fit = FITS.find((candidate) => candidate === value);
       return { fit: fit ?? null };
     }
     case "formality": {
-      const formality = FORMALITIES.find((candidate) => candidate === value);
-      return { formalities: formality ? [formality] : [] };
+      if (!Array.isArray(value)) {
+        throw new Error("Choose one or more valid formalities.");
+      }
+      const formalities = value.filter(
+        (candidate): candidate is (typeof FORMALITIES)[number] =>
+          FORMALITIES.some((formality) => formality === candidate),
+      );
+      if (formalities.length !== value.length) {
+        throw new Error("Choose valid formalities.");
+      }
+      return { formalities };
     }
     case "style": {
-      const style = STYLES.find((candidate) => candidate === value);
-      return { styles: style ? [style] : [] };
+      if (!Array.isArray(value)) {
+        throw new Error("Choose one or more valid styles.");
+      }
+      const styles = value.filter(
+        (candidate): candidate is (typeof STYLES)[number] =>
+          STYLES.some((style) => style === candidate),
+      );
+      if (styles.length !== value.length) {
+        throw new Error("Choose valid styles.");
+      }
+      return { styles };
     }
     case "warmth": {
-      const warmth = WARMTH_LEVELS.find((level) => level.value === value)?.value;
+      if (Array.isArray(value)) throw new Error("Choose a valid warmth level.");
+      const warmth = WARMTH_LEVELS.find(
+        (level) => level.value === value,
+      )?.value;
       if (warmth === undefined) throw new Error("Choose a valid warmth level.");
       return { warmth };
     }
     case "resistance": {
+      if (Array.isArray(value)) {
+        throw new Error("Choose a valid resistance level.");
+      }
       const resistance = WEATHER_RESISTANCE_LEVELS.find(
         (level) => level.value === value,
       )?.value;
-      if (resistance === undefined) throw new Error("Choose a valid resistance level.");
+      if (resistance === undefined)
+        throw new Error("Choose a valid resistance level.");
       return {
         waterResistance: resistance,
         windResistance: resistance,
       };
     }
     case "size":
+      if (Array.isArray(value)) throw new Error("Enter a valid size.");
       return { size: typeof value === "string" ? value : null };
     case "wornCount":
+      if (Array.isArray(value)) {
+        throw new Error("Enter a valid times-worn value.");
+      }
       if (typeof value !== "number" || value < 0) {
         throw new Error("Times worn must be zero or greater.");
       }
@@ -185,7 +241,7 @@ function toChanges(
   }
 }
 
-// One editor for every field on the item page. Options save as soon as they're tapped.
+// Single-value options save on selection; multi-value options save together.
 export default function ItemFieldEditor({
   field,
   item,
@@ -196,7 +252,7 @@ export default function ItemFieldEditor({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const commit = async (value: Value) => {
+  const commit = async (value: EditorValue) => {
     setSaving(true);
     setError(null);
     try {
@@ -250,6 +306,17 @@ export default function ItemFieldEditor({
           />
         );
       default: {
+        if (isMultiSelectField(field)) {
+          return (
+            <MultiOptionList
+              field={field}
+              options={optionsFor(field, item)}
+              selected={selectedValues(field, item)}
+              saving={saving}
+              onSave={commit}
+            />
+          );
+        }
         const selected = selectedValue(field, item);
         return (
           <OptionList
@@ -315,7 +382,7 @@ function PrimaryButton({
   return (
     <Pressable disabled={disabled} onPress={onPress} accessibilityRole="button">
       <ThemedView
-        type={disabled ? "backgroundSelected" : "primary"}
+        type={disabled ? "backgroundForeground" : "primary"}
         style={styles.primaryButton}
       >
         <ThemedText
@@ -362,7 +429,7 @@ function TextEditor({
         returnKeyType="done"
         style={[
           styles.input,
-          { backgroundColor: theme.backgroundElement, color: theme.text },
+          { backgroundColor: theme.backgroundCard, color: theme.text },
         ]}
       />
       <PrimaryButton label="Save" disabled={!canSave} onPress={save} />
@@ -390,7 +457,7 @@ function ColorEditor({
         <View
           style={[
             styles.preview,
-            { backgroundColor: hex ?? theme.backgroundElement },
+            { backgroundColor: hex ?? theme.backgroundCard },
           ]}
         />
         <TextInput
@@ -404,7 +471,7 @@ function ColorEditor({
           style={[
             styles.input,
             styles.hexInput,
-            { backgroundColor: theme.backgroundElement, color: theme.text },
+            { backgroundColor: theme.backgroundCard, color: theme.text },
           ]}
         />
       </View>
@@ -444,7 +511,6 @@ function ColorEditor({
           if (hex !== null) onCommit(hex);
         }}
       />
-
     </>
   );
 }
@@ -471,7 +537,7 @@ function CountEditor({
           onPress={() => setText(String(Math.max(0, current - 1)))}
           accessibilityRole="button"
           accessibilityLabel="Subtract one"
-          style={[styles.stepButton, { backgroundColor: theme.backgroundElement }]}
+          style={[styles.stepButton, { backgroundColor: theme.backgroundCard }]}
         >
           <Ionicons name="remove" size={22} color={theme.text} />
         </Pressable>
@@ -483,7 +549,7 @@ function CountEditor({
           style={[
             styles.input,
             styles.countInput,
-            { backgroundColor: theme.backgroundElement, color: theme.text },
+            { backgroundColor: theme.backgroundCard, color: theme.text },
           ]}
         />
 
@@ -491,7 +557,7 @@ function CountEditor({
           onPress={() => setText(String(current + 1))}
           accessibilityRole="button"
           accessibilityLabel="Add one"
-          style={[styles.stepButton, { backgroundColor: theme.backgroundElement }]}
+          style={[styles.stepButton, { backgroundColor: theme.backgroundCard }]}
         >
           <Ionicons name="add" size={22} color={theme.text} />
         </Pressable>
@@ -534,7 +600,7 @@ function OptionList({
             accessibilityState={{ selected: isSelected }}
             style={({ pressed }) => [
               styles.option,
-              { backgroundColor: theme.backgroundElement },
+              { backgroundColor: theme.backgroundCard },
               pressed && styles.pressed,
             ]}
           >
@@ -545,6 +611,92 @@ function OptionList({
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+function MultiOptionList({
+  field,
+  options,
+  selected: initialSelected,
+  saving,
+  onSave,
+}: {
+  field: MultiSelectField;
+  options: Option[];
+  selected: string[];
+  saving: boolean;
+  onSave: (value: string[]) => void;
+}) {
+  const theme = useTheme();
+  const [selected, setSelected] = useState(initialSelected);
+  const selectionLimit = field === "material" ? 2 : undefined;
+
+  const toggle = (option: Option) => {
+    const optionValue = option.value;
+    if (optionValue === null) {
+      setSelected([]);
+      return;
+    }
+    if (typeof optionValue !== "string") return;
+
+    setSelected((current) => {
+      if (current.includes(optionValue)) {
+        return current.filter((value) => value !== optionValue);
+      }
+      if (selectionLimit !== undefined && current.length >= selectionLimit) {
+        return current;
+      }
+      return [...current, optionValue];
+    });
+  };
+
+  return (
+    <View style={styles.optionList}>
+      <ThemedText type="small" themeColor="textSecondary">
+        {field === "material"
+          ? "Select up to 2 materials."
+          : "Select all that apply."}
+      </ThemedText>
+      {options.map((option) => {
+        const isSelected =
+          option.value === null
+            ? selected.length === 0
+            : selected.includes(String(option.value));
+        const limitReached =
+          selectionLimit !== undefined &&
+          selected.length >= selectionLimit &&
+          !isSelected &&
+          option.value !== null;
+
+        return (
+          <Pressable
+            key={String(option.value)}
+            disabled={saving || limitReached}
+            onPress={() => toggle(option)}
+            accessibilityRole="button"
+            accessibilityState={{
+              selected: isSelected,
+              disabled: saving || limitReached,
+            }}
+            style={({ pressed }) => [
+              styles.option,
+              { backgroundColor: theme.backgroundCard },
+              (pressed || limitReached) && styles.pressed,
+            ]}
+          >
+            <ThemedText type="default">{option.label}</ThemedText>
+            {isSelected ? (
+              <Ionicons name="checkmark" size={20} color={theme.primary} />
+            ) : null}
+          </Pressable>
+        );
+      })}
+      <PrimaryButton
+        label="Save"
+        disabled={saving}
+        onPress={() => onSave(selected)}
+      />
     </View>
   );
 }

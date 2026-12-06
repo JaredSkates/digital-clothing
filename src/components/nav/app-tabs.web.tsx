@@ -8,8 +8,8 @@ import {
 } from "expo-router/ui";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { ThemedText } from "./themed-text";
-import { ThemedView } from "./themed-view";
+import { ThemedText } from "../ui/themed-text";
+import { ThemedView } from "../ui/themed-view";
 
 import { MaxContentWidth, Spacing } from "@/constants/theme";
 
@@ -39,7 +39,7 @@ export function TabButton({
   return (
     <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
       <ThemedView
-        type={isFocused ? "backgroundSelected" : "backgroundElement"}
+        type={isFocused ? "backgroundForeground" : "backgroundCard"}
         style={styles.tabButtonView}
       >
         <ThemedText
@@ -56,7 +56,7 @@ export function TabButton({
 export function CustomTabList(props: TabListProps) {
   return (
     <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
+      <ThemedView type="backgroundCard" style={styles.innerContainer}>
         {props.children}
       </ThemedView>
     </View>

@@ -7,7 +7,7 @@ import { Colors } from "@/constants/theme";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ThemedView } from "./themed-view";
+import { ThemedView } from "../ui/themed-view";
 
 export default function AppTabs() {
   const scheme = useColorScheme();
@@ -32,7 +32,7 @@ export default function AppTabs() {
       <NativeTabs
         backgroundColor={colors.background}
         iconColor={{ default: colors.textSecondary, selected: colors.primary }}
-        indicatorColor={colors.backgroundElement}
+        indicatorColor={colors.backgroundCard}
         labelStyle={{ selected: { color: colors.text } }}
       >
         <NativeTabs.Trigger name="index">
@@ -46,7 +46,7 @@ export default function AppTabs() {
             }
           />
         </NativeTabs.Trigger>
-          <NativeTabs.Trigger name="closet">
+        <NativeTabs.Trigger name="closet">
           <NativeTabs.Trigger.Label>Closet</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon
             src={require("@/assets/images/tabIcons/explore.png")}
@@ -108,7 +108,7 @@ export default function AppTabs() {
               style={[
                 styles.fab,
                 styles.actionFab,
-                { backgroundColor: colors.backgroundElement },
+                { backgroundColor: colors.backgroundCard },
               ]}
               onPress={handleImagePress}
             >
@@ -122,7 +122,7 @@ export default function AppTabs() {
               style={[
                 styles.fab,
                 styles.actionFab,
-                { backgroundColor: colors.backgroundElement },
+                { backgroundColor: colors.backgroundCard },
               ]}
               onPress={handleImagePress}
             >
@@ -149,8 +149,8 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   fab: {
-    width: 56,
-    height: 56,
+    width: 55,
+    height: 55,
     borderRadius: 28,
     justifyContent: "center",
     alignItems: "center",

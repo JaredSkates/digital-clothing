@@ -1,21 +1,21 @@
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
+import { ThemedText } from "@/components/ui/themed-text";
+import { ThemedView } from "@/components/ui/themed-view";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import {
-  sampleImageColorAtPosition,
-  type SampleableImage,
+    sampleImageColorAtPosition,
+    type SampleableImage,
 } from "@/utils/image-color";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import {
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-  type LayoutChangeEvent,
-  type GestureResponderEvent,
+    Platform,
+    Pressable,
+    StyleSheet,
+    View,
+    type GestureResponderEvent,
+    type LayoutChangeEvent,
 } from "react-native";
 
 export type UploadProps = {
@@ -108,7 +108,7 @@ export default function ImageUploader({
             (!colorSampler || isPreparingColorSampler) && styles.disabled,
           ]}
         >
-          <ThemedView type="backgroundElement" style={styles.colorPickerButton}>
+          <ThemedView type="backgroundCard" style={styles.colorPickerButton}>
             <ThemedText type="smallBold">
               {isPreparingColorSampler
                 ? "Preparing photo..."
@@ -124,14 +124,14 @@ export default function ImageUploader({
 
       <ThemedView style={styles.buttons}>
         <Pressable style={styles.button} onPress={onSelectImage}>
-          <ThemedView type="backgroundElement" style={styles.buttonInner}>
+          <ThemedView type="backgroundCard" style={styles.buttonInner}>
             <Ionicons name="images-outline" size={18} color={theme.text} />
             <ThemedText type="small">Gallery</ThemedText>
           </ThemedView>
         </Pressable>
 
         <Pressable style={styles.button} onPress={onTakePhoto}>
-          <ThemedView type="backgroundElement" style={styles.buttonInner}>
+          <ThemedView type="backgroundCard" style={styles.buttonInner}>
             <Ionicons name="camera-outline" size={18} color={theme.text} />
             <ThemedText type="small">Camera</ThemedText>
           </ThemedView>
