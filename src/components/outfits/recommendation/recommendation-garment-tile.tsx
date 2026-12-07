@@ -5,9 +5,9 @@ import { ThemedText } from "@/components/ui/themed-text";
 import { useTheme } from "@/hooks/use-theme";
 import type { ClosetItemType } from "@/types";
 import Ionicons from "@react-native-vector-icons/ionicons";
+import type { Slot } from "./recommendation-card";
 import { tintFor } from "./recommendation-presentation";
 import { styles } from "./recommendation-styles";
-import type { Slot } from "./recommendation-card";
 
 const SLOT_LABELS: Record<Slot, string> = {
   outerwear: "Outerwear",

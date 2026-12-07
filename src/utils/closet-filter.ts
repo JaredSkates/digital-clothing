@@ -1,17 +1,16 @@
-import {
-  CATEGORIES,
-  SUB_CATEGORIES,
-} from "@/constants/closet";
+import { CATEGORIES, SUB_CATEGORIES } from "@/constants/closet";
 import type {
   Category,
+  ClosetItemType,
   Fit,
   Formality,
+  Length,
   Material,
+  Silhouette,
   Style,
   SubCategory,
-  WeatherResistance,
   WarmthLevel,
-  ClosetItemType,
+  WeatherResistance,
 } from "@/types";
 
 // "any" = no filter; the others are the three worn-count buckets
@@ -23,10 +22,13 @@ export type ClosetFilters = {
   colors: string[];
   materials: Material[];
   fits: Fit[];
+  silhouettes: Silhouette[];
+  lengths: Length[];
   formalities: Formality[];
   styles: Style[];
   warmths: WarmthLevel[];
-  resistances: WeatherResistance[];
+  waterResistance: WeatherResistance | null;
+  windResistance: WeatherResistance | null;
   sizes: string[];
   worn: WornFilter;
 };
@@ -37,18 +39,31 @@ export const EMPTY_FILTERS: ClosetFilters = {
   colors: [],
   materials: [],
   fits: [],
+  silhouettes: [],
+  lengths: [],
   formalities: [],
   styles: [],
   warmths: [],
-  resistances: [],
+  waterResistance: null,
+  windResistance: null,
   sizes: [],
   worn: "any",
 };
 
 // Within one tag, selecting several values means "any of these".
 // Across tags, every selected tag must match.
-function matchesAny<T>(selected: readonly T[], value: T | null | undefined): boolean {
+function matchesAny<T>(
+  selected: readonly T[],
+  value: T | null | undefined,
+): boolean {
   return selected.length === 0 || (value != null && selected.includes(value));
+}
+
+function matchesSingle<T>(
+  selected: T | null | undefined,
+  value: T | null | undefined,
+): boolean {
+  return selected == null || value === selected;
 }
 
 function matchesWorn(filter: WornFilter, count: number): boolean {
@@ -64,7 +79,10 @@ function matchesWorn(filter: WornFilter, count: number): boolean {
   }
 }
 
-export function applyFilters(items: ClosetItemType[], f: ClosetFilters): ClosetItemType[] {
+export function applyFilters(
+  items: ClosetItemType[],
+  f: ClosetFilters,
+): ClosetItemType[] {
   return items.filter(
     (item) =>
       matchesAny(f.categories, item.category) &&
@@ -75,14 +93,17 @@ export function applyFilters(items: ClosetItemType[], f: ClosetFilters): ClosetI
           f.materials.includes(material),
         )) &&
       matchesAny(f.fits, item.fit) &&
+      matchesAny(f.silhouettes, item.silhouette) &&
+      matchesAny(f.lengths, item.length) &&
       (f.formalities.length === 0 ||
-        item.formalities.some((formality) => f.formalities.includes(formality))) &&
+        (item.formalities ?? []).some((formality) =>
+          f.formalities.includes(formality),
+        )) &&
       (f.styles.length === 0 ||
-        item.styles.some((style) => f.styles.includes(style))) &&
+        (item.styles ?? []).some((style) => f.styles.includes(style))) &&
       matchesAny(f.warmths, item.warmth) &&
-      (f.resistances.length === 0 ||
-        f.resistances.includes(item.waterResistance) ||
-        f.resistances.includes(item.windResistance)) &&
+      matchesSingle(f.waterResistance, item.waterResistance) &&
+      matchesSingle(f.windResistance, item.windResistance) &&
       matchesAny(f.sizes, item.size) &&
       matchesWorn(f.worn, item.wornCount),
   );
@@ -95,17 +116,22 @@ export function countActiveFilters(f: ClosetFilters): number {
     f.colors.length +
     f.materials.length +
     f.fits.length +
+    f.silhouettes.length +
+    f.lengths.length +
     f.formalities.length +
     f.styles.length +
     f.warmths.length +
-    f.resistances.length +
+    (f.waterResistance != null ? 1 : 0) +
+    (f.windResistance != null ? 1 : 0) +
     f.sizes.length +
     (f.worn === "any" ? 0 : 1)
   );
 }
 
 // Subcategories to offer: those of the chosen categories, or all of them when none is chosen
-export function subcategoryOptions(categories: readonly Category[]): SubCategory[] {
+export function subcategoryOptions(
+  categories: readonly Category[],
+): SubCategory[] {
   const source = categories.length > 0 ? categories : CATEGORIES;
   const all = new Set<SubCategory>();
   for (const category of source) {
@@ -132,7 +158,9 @@ export function toggle<T>(list: readonly T[], value: T): T[] {
 }
 
 // Unique, non-empty values in sorted order, e.g. the sizes or colors present in the closet
-export function distinctValues<T extends string>(values: (T | null | undefined)[]): T[] {
+export function distinctValues<T extends string>(
+  values: (T | null | undefined)[],
+): T[] {
   const unique = new Set<T>();
   for (const value of values) {
     if (value != null && value !== "") unique.add(value);

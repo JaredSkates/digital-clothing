@@ -2,7 +2,7 @@ import { useMemo } from "react";
 
 import type { ClosetItemType, OccasionProfile, ScoredOutfit } from "@/types";
 import type { ForecastDetails } from "@/types/weather";
-import { EmptyPickCard, type Slot } from "./recommendation/recommendation-card";
+import { EmptyPickCard } from "./recommendation/recommendation-card";
 import {
   RecommendationErrorCard,
   RecommendationLoadingCard,
@@ -24,7 +24,6 @@ export type OutfitRecommendationsProps = {
   onRetry: () => void;
   onWear?: (candidate: ScoredOutfit) => void;
   onTryOn?: (candidate: ScoredOutfit) => void;
-  onEditSlot?: (slot: Slot) => void;
 };
 
 export default function OutfitRecommendations({
@@ -36,15 +35,14 @@ export default function OutfitRecommendations({
   onRetry,
   onWear,
   onTryOn,
-  onEditSlot,
 }: OutfitRecommendationsProps) {
-  const recommendations = useMemo(
+  const outfits = useMemo(
     () => getTopRecommendations(closet, occasion, weather),
     [closet, occasion, weather],
   );
   const carouselKey = useMemo(
-    () => `${occasion.id}:${recommendations.map(getOutfitSignature).join("|")}`,
-    [occasion.id, recommendations],
+    () => `${occasion.id}:${outfits.ranked.map(getOutfitSignature).join("|")}`,
+    [occasion.id, outfits.ranked],
   );
 
   if (loading) return <RecommendationLoadingCard occasion={occasion} />;
@@ -62,7 +60,7 @@ export default function OutfitRecommendations({
     );
   }
 
-  if (recommendations.length === 0) {
+  if (outfits.ranked.length === 0) {
     return (
       <EmptyPickCard
         occasionName={occasion.name}
@@ -75,11 +73,11 @@ export default function OutfitRecommendations({
   return (
     <OutfitCarousel
       key={carouselKey}
-      recommendations={recommendations}
+      recommendations={outfits.ranked}
+      closet={outfits.closet}
       occasion={occasion}
       onWear={onWear}
       onTryOn={onTryOn}
-      onEditSlot={onEditSlot}
     />
   );
 }

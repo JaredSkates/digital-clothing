@@ -1,14 +1,21 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
 
 import { ThemedText } from "@/components/ui/themed-text";
 import { ThemedView } from "@/components/ui/themed-view";
 import { useTheme } from "@/hooks/use-theme";
-import type { OccasionProfile, ScoredOutfit } from "@/types";
+import type { ClosetItemType, OccasionProfile, ScoredOutfit } from "@/types";
 import Ionicons from "@react-native-vector-icons/ionicons";
+import { useRouter } from "expo-router";
+import { ClosetPickerModal } from "./closet-picker-modal";
 import { GarmentTile } from "./recommendation-garment-tile";
-import { styles, GRID_GAP } from "./recommendation-styles";
-import { TONE_COLORS, tintFor, toPercent, toneFromPercent } from "./recommendation-presentation";
+import {
+  TONE_COLORS,
+  tintFor,
+  toPercent,
+  toneFromPercent,
+} from "./recommendation-presentation";
+import { GRID_GAP, styles } from "./recommendation-styles";
 import { WhyPanel } from "./recommendation-why-panel";
 
 export type Slot = keyof ScoredOutfit["outfit"];
@@ -128,37 +135,55 @@ export function PickCard({
   candidate,
   index,
   occasion,
+  closetItems,
   whyExpanded,
   onToggleWhy,
   onWear,
   onTryOn,
-  onEditSlot,
 }: {
   candidate: ScoredOutfit;
   index: number;
   occasion: OccasionProfile;
+  closetItems: ClosetItemType[];
   whyExpanded: boolean;
   onToggleWhy: () => void;
-  onWear?: () => void;
-  onTryOn?: () => void;
-  onEditSlot?: (slot: Slot) => void;
+  onWear?: (outfit: ScoredOutfit["outfit"]) => void;
+  onTryOn?: (outfit: ScoredOutfit["outfit"]) => void;
 }) {
-  const { outfit } = candidate;
+  const router = useRouter();
   const { shortRow, tallRow } = useGridLayout();
-  const hasOnePiece = Boolean(outfit.onePiece);
-  // One-pieces (dresses, jumpsuits) are tall, so they get the tall first row.
+  const [pickerSlot, setPickerSlot] = useState<Slot | null>(null);
+  const [overrides, setOverrides] = useState<
+    Partial<Record<Slot, ClosetItemType>>
+  >({});
+
+  const effectiveOutfit = { ...candidate.outfit, ...overrides };
+  const hasOnePiece = Boolean(effectiveOutfit.onePiece);
   const firstRowHeight = hasOnePiece ? tallRow : shortRow;
   const secondRowHeight = hasOnePiece ? shortRow : tallRow;
 
-  const renderTile = (slot: Slot, compact = false) => (
-    <GarmentTile
-      key={slot}
-      slot={slot}
-      item={outfit[slot]}
-      compact={compact}
-      onPress={() => onEditSlot?.(slot)}
-    />
-  );
+  const renderTile = (slot: Slot, compact = false) => {
+    const item = effectiveOutfit[slot];
+
+    return (
+      <GarmentTile
+        key={slot}
+        slot={slot}
+        item={item}
+        compact={compact}
+        onPress={() => {
+          if (item) {
+            router.push({
+              pathname: "/item/[id]",
+              params: { id: item.id },
+            });
+          } else {
+            setPickerSlot(slot);
+          }
+        }}
+      />
+    );
+  };
 
   const rankLabel = index === 0 ? "Best match" : `Option ${index + 1}`;
 
@@ -192,6 +217,14 @@ export function PickCard({
         </View>
       </View>
 
+      {Object.keys(overrides).length > 0 ? (
+        <Pressable onPress={() => setOverrides({})}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Reset added items
+          </ThemedText>
+        </Pressable>
+      ) : null}
+
       <WhyPanel
         candidate={candidate}
         occasion={occasion}
@@ -206,7 +239,7 @@ export function PickCard({
               label="Wear"
               variant="primary"
               fill
-              onPress={onWear}
+              onPress={() => onWear(effectiveOutfit)}
             />
           ) : null}
           {onTryOn ? (
@@ -215,11 +248,24 @@ export function PickCard({
               icon="sparkles-outline"
               variant="secondary"
               fill={!onWear}
-              onPress={onTryOn}
+              onPress={() => onTryOn(effectiveOutfit)}
             />
           ) : null}
         </View>
       ) : null}
+
+      <ClosetPickerModal
+        visible={pickerSlot !== null}
+        slot={pickerSlot}
+        items={closetItems}
+        onSelect={(item) => {
+          if (pickerSlot) {
+            setOverrides((prev) => ({ ...prev, [pickerSlot]: item }));
+          }
+          setPickerSlot(null);
+        }}
+        onClose={() => setPickerSlot(null)}
+      />
     </ThemedView>
   );
 }

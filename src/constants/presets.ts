@@ -11,12 +11,7 @@ import type {
 type SubcategoryDefaults = Partial<
   Pick<
     CreateClosetItemInput,
-    | "fit"
-    | "formalities"
-    | "length"
-    | "materials"
-    | "silhouette"
-    | "warmth"
+    "fit" | "formalities" | "length" | "materials" | "silhouette" | "warmth"
   >
 >;
 
@@ -188,13 +183,7 @@ export const OCCASION_PRESETS: OccasionProfile[] = [
     name: "Everyday",
     bannedSubCategories: [],
     preferredFormalities: ["casual", "smart-casual"],
-    preferredStyles: [
-      "streetwear",
-      "minimalist",
-      "vintage",
-      "alternative",
-      "athletic",
-    ],
+    preferredStyles: ["streetwear", "minimalist", "vintage", "alternative"],
   },
   {
     id: "school",

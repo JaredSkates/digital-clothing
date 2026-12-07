@@ -25,8 +25,8 @@ import { useTheme } from "@/hooks/use-theme";
 import {
   EditableField,
   FIELD_LABELS,
-  MORE_INFO_FIELDS,
   formatField,
+  getMoreInfoFields,
 } from "@/utils/closet-item";
 
 function showError(title: string, e: unknown) {
@@ -95,6 +95,8 @@ export default function ItemScreen() {
       { text: "Camera", onPress: () => void takePhoto() },
       { text: "Cancel", style: "cancel" },
     ]);
+
+  const visibleMoreInfoFields = getMoreInfoFields(item);
 
   return (
     <ThemedView style={styles.container}>
@@ -171,7 +173,7 @@ export default function ItemScreen() {
               }
             }}
           >
-            {MORE_INFO_FIELDS.map((field) => (
+            {visibleMoreInfoFields.map((field) => (
               <DetailRow
                 key={field}
                 label={FIELD_LABELS[field]}

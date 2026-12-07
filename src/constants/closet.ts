@@ -140,7 +140,7 @@ export const SCORCHING = 85;
 // ---------------------------------------
 
 export const MAX_OUTFIT_SLOTS = 4;
-export const TOP_K = 7;
+export const TOP_K = 5;
 
 // ---------- Color OKLCH ----------
 export const MUTED_CHROMA_MAX = 0.04;

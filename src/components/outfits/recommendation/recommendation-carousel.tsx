@@ -4,8 +4,8 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { ThemedText } from "@/components/ui/themed-text";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import type { OccasionProfile, ScoredOutfit } from "@/types";
-import { PickCard, type Slot } from "./recommendation-card";
+import type { ClosetItemType, OccasionProfile, ScoredOutfit } from "@/types";
+import { PickCard } from "./recommendation-card";
 import { getOutfitSignature } from "./recommendation-utils";
 
 // Keep the shadow's full blur inside the paged ScrollView viewport.
@@ -13,16 +13,16 @@ const SHADOW_BLEED = { x: 24, top: 16, bottom: 24 };
 
 export default function OutfitCarousel({
   recommendations,
+  closet,
   occasion,
   onWear,
   onTryOn,
-  onEditSlot,
 }: {
   recommendations: ScoredOutfit[];
+  closet: ClosetItemType[];
   occasion: OccasionProfile;
   onWear?: (candidate: ScoredOutfit) => void;
   onTryOn?: (candidate: ScoredOutfit) => void;
-  onEditSlot?: (slot: Slot) => void;
 }) {
   const theme = useTheme();
   const [pageWidth, setPageWidth] = useState(0);
@@ -91,13 +91,13 @@ export default function OutfitCarousel({
                 candidate={candidate}
                 index={index}
                 occasion={occasion}
+                closetItems={closet}
                 whyExpanded={expandedIndex === index}
                 onToggleWhy={() =>
                   setExpandedIndex((open) => (open === index ? null : index))
                 }
                 onWear={onWear ? () => onWear(candidate) : undefined}
                 onTryOn={onTryOn ? () => onTryOn(candidate) : undefined}
-                onEditSlot={onEditSlot}
               />
             </View>
           ))}

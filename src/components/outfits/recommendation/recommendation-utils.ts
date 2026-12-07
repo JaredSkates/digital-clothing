@@ -17,7 +17,7 @@ export function getTopRecommendations(
   closet: ClosetItemType[],
   occasion: OccasionProfile,
   weather?: ForecastDetails,
-): ScoredOutfit[] {
+): { ranked: ScoredOutfit[]; closet: ClosetItemType[] } {
   const seen = new Set<string>();
   const uniqueCandidates = scoreCandidateOutfits(
     closet,
@@ -30,5 +30,8 @@ export function getTopRecommendations(
     return true;
   });
 
-  return getRecommendationPool(uniqueCandidates).map(({ outfit }) => outfit);
+  return {
+    ranked: getRecommendationPool(uniqueCandidates).map(({ outfit }) => outfit),
+    closet,
+  };
 }

@@ -2,30 +2,30 @@ import Chip from "@/components/ui/chip";
 import { ThemedText } from "@/components/ui/themed-text";
 import { ThemedView } from "@/components/ui/themed-view";
 import {
-    CATEGORIES,
-    FORMALITIES,
-    GARMENT_CATEGORIES,
-    MATERIALS,
-    STYLES,
-    SUB_CATEGORIES,
-    WARMTH_LEVELS,
-    WEATHER_RESISTANCE_LEVELS,
+  CATEGORIES,
+  FORMALITIES,
+  GARMENT_CATEGORIES,
+  MATERIALS,
+  STYLES,
+  SUB_CATEGORIES,
+  WARMTH_LEVELS,
+  WEATHER_RESISTANCE_LEVELS,
 } from "@/constants/closet";
 import { CATEGORY_ATTRIBUTES, SUBCATEGORY_DEFAULTS } from "@/constants/presets";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { isValidHexCode } from "@/lib/outfit/helpers/color-helper";
 import type {
-    Category,
-    Fit,
-    Formality,
-    Length,
-    Material,
-    Silhouette,
-    Style,
-    SubCategory,
-    WarmthLevel,
-    WeatherResistance,
+  Category,
+  Fit,
+  Formality,
+  Length,
+  Material,
+  Silhouette,
+  Style,
+  SubCategory,
+  WarmthLevel,
+  WeatherResistance,
 } from "@/types";
 import { Host, Picker } from "@expo/ui";
 import { ColorPicker, Host as SwiftUIHost } from "@expo/ui/swift-ui";

@@ -97,36 +97,36 @@ export function getRecommendationPool(scored: ScoredOutfit[]): PoolCandidate[] {
   return scored
     .map((outfit) => ({
       outfit,
-      selectionScore: outfit.score * 100 + (Math.random() - 0.5) * 5,
+      selectionScore: outfit.score * 100,
     }))
     .sort((a, b) => b.selectionScore - a.selectionScore)
     .slice(0, TOP_K);
 }
 
-function pickFromPool(
-  pool: {
-    outfit: ScoredOutfit;
-    selectionScore: number;
-  }[],
-): ScoredOutfit {
-  const lowestScore = pool[pool.length - 1].selectionScore;
+// function pickFromPool(
+//   pool: {
+//     outfit: ScoredOutfit;
+//     selectionScore: number;
+//   }[],
+// ): ScoredOutfit {
+//   const lowestScore = pool[pool.length - 1].selectionScore;
 
-  // Square the score gap so better outfits get picked more often, while weaker ones still have a small shot
-  const chances = pool.map((entry) => {
-    const lead = Math.max(1, entry.selectionScore - lowestScore + 1);
-    return lead * lead;
-  });
+//   // Square the score gap so better outfits get picked more often, while weaker ones still have a small shot
+//   const chances = pool.map((entry) => {
+//     const lead = Math.max(1, entry.selectionScore - lowestScore + 1);
+//     return lead * lead;
+//   });
 
-  const totalChances = chances.reduce((sum, chance) => sum + chance, 0);
-  let randomPick = Math.random() * totalChances;
+//   const totalChances = chances.reduce((sum, chance) => sum + chance, 0);
+//   let randomPick = Math.random() * totalChances;
 
-  for (let i = 0; i < pool.length; i++) {
-    randomPick -= chances[i];
-    if (randomPick <= 0) return pool[i].outfit;
-  }
+//   for (let i = 0; i < pool.length; i++) {
+//     randomPick -= chances[i];
+//     if (randomPick <= 0) return pool[i].outfit;
+//   }
 
-  return pool[0].outfit;
-}
+//   return pool[0].outfit;
+// }
 
 /* --------------------------------- PUBLIC ---------------------------------- */
 
@@ -134,11 +134,10 @@ export function recommendBestOutfit(
   clothes: ClosetItemType[],
   occasion: OccasionProfile,
   weather?: ForecastDetails,
-): ScoredOutfit | null {
+): PoolCandidate[] | null {
   const scoredOutfits = scoreCandidateOutfits(clothes, occasion, weather);
   if (scoredOutfits.length === 0) return null;
 
   // group the best and pick one
-  const bestPool = getRecommendationPool(scoredOutfits);
-  return pickFromPool(bestPool);
+  return getRecommendationPool(scoredOutfits);
 }

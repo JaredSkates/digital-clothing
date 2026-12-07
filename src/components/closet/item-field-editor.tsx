@@ -14,7 +14,6 @@ import { ThemedText } from "@/components/ui/themed-text";
 import { ThemedView } from "@/components/ui/themed-view";
 import {
   CATEGORIES,
-  FITS,
   FORMALITIES,
   MATERIALS,
   STYLES,
@@ -22,6 +21,7 @@ import {
   WARMTH_LEVELS,
   WEATHER_RESISTANCE_LEVELS,
 } from "@/constants/closet";
+import { CATEGORY_ATTRIBUTES } from "@/constants/presets";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import type { ClosetItemType, ClosetItemUpdate } from "@/types";
@@ -50,14 +50,22 @@ const PRESET_COLORS = [
   "#800080",
 ];
 
+function getCategoryAttributes(category: ClosetItemType["category"]) {
+  if (category in CATEGORY_ATTRIBUTES) {
+    return CATEGORY_ATTRIBUTES[category as keyof typeof CATEGORY_ATTRIBUTES];
+  }
+  return null;
+}
+
 function fieldLabel(field: EditorField): string {
-  if (field === "waterResistance") return "Water resistance";
-  if (field === "windResistance") return "Wind resistance";
   return FIELD_LABELS[field];
 }
 
 function parseWeatherResistance(value: EditorValue): ResistanceLevel {
-  if (Array.isArray(value)) {
+  if (value === null) {
+    return 0;
+  }
+  if (Array.isArray(value) || typeof value !== "number") {
     throw new Error("Choose a valid resistance level.");
   }
   const match = WEATHER_RESISTANCE_LEVELS.find(
@@ -91,7 +99,13 @@ function optionsFor(field: EditorField, item: ClosetItemType): Option[] {
     case "material":
       return withNotSet(MATERIALS);
     case "fit":
-      return withNotSet(FITS);
+      return withNotSet(getCategoryAttributes(item.category)?.fits ?? []);
+    case "silhouette":
+      return withNotSet(
+        getCategoryAttributes(item.category)?.silhouettes ?? [],
+      );
+    case "length":
+      return withNotSet(getCategoryAttributes(item.category)?.lengths ?? []);
     case "formality":
       return withNotSet(FORMALITIES);
     case "style":
@@ -103,6 +117,10 @@ function optionsFor(field: EditorField, item: ClosetItemType): Option[] {
       }));
     case "waterResistance":
     case "windResistance":
+      return WEATHER_RESISTANCE_LEVELS.map((level) => ({
+        value: level.value,
+        label: `${level.value} · ${capitalize(level.label)}`,
+      }));
     default:
       return [];
   }
@@ -169,7 +187,21 @@ function toChanges(
       const category = CATEGORIES.find((candidate) => candidate === value);
       if (!category) throw new Error("Choose a valid category.");
       const subCategory = SUB_CATEGORIES[category][0];
-      return { category, subCategory };
+      const rules = getCategoryAttributes(category);
+
+      const changes: ClosetItemUpdate = { category, subCategory };
+
+      if (!rules || !rules.fits.includes(item.fit as never)) {
+        changes.fit = null;
+      }
+      if (!rules || !rules.silhouettes.includes(item.silhouette as never)) {
+        changes.silhouette = null;
+      }
+      if (!rules || !rules.lengths.includes(item.length as never)) {
+        changes.length = null;
+      }
+
+      return changes;
     }
     case "subcategory": {
       const subCategory = SUB_CATEGORIES[item.category].find(
@@ -199,8 +231,31 @@ function toChanges(
     }
     case "fit": {
       if (Array.isArray(value)) throw new Error("Choose a valid fit.");
-      const fit = FITS.find((candidate) => candidate === value);
-      return { fit: fit ?? null };
+      if (value === null) return { fit: null };
+      const allowedFits = getCategoryAttributes(item.category)?.fits ?? [];
+      const fit = allowedFits.find((candidate) => candidate === value);
+      if (!fit) throw new Error("Choose a valid fit.");
+      return { fit };
+    }
+    case "silhouette": {
+      if (Array.isArray(value)) throw new Error("Choose a valid silhouette.");
+      if (value === null) return { silhouette: null };
+      const allowedSilhouettes =
+        getCategoryAttributes(item.category)?.silhouettes ?? [];
+      const silhouette = allowedSilhouettes.find(
+        (candidate) => candidate === value,
+      );
+      if (!silhouette) throw new Error("Choose a valid silhouette.");
+      return { silhouette };
+    }
+    case "length": {
+      if (Array.isArray(value)) throw new Error("Choose a valid length.");
+      if (value === null) return { length: null };
+      const allowedLengths =
+        getCategoryAttributes(item.category)?.lengths ?? [];
+      const length = allowedLengths.find((candidate) => candidate === value);
+      if (!length) throw new Error("Choose a valid length.");
+      return { length };
     }
     case "formality": {
       if (!Array.isArray(value)) {
@@ -602,11 +657,11 @@ function OptionList({
 
   return (
     <View style={styles.optionList}>
-      {options.map((option) => {
+      {options.map((option, index) => {
         const isSelected = option.value === selected;
         return (
           <Pressable
-            key={String(option.value)}
+            key={`${index}:${String(option.value)}`}
             disabled={saving}
             onPress={() => onPick(option.value)}
             accessibilityRole="button"
@@ -671,7 +726,7 @@ function MultiOptionList({
           ? "Select up to 2 materials."
           : "Select all that apply."}
       </ThemedText>
-      {options.map((option) => {
+      {options.map((option, index) => {
         const isSelected =
           option.value === null
             ? selected.length === 0
@@ -684,7 +739,7 @@ function MultiOptionList({
 
         return (
           <Pressable
-            key={String(option.value)}
+            key={`${index}:${String(option.value)}`}
             disabled={saving || limitReached}
             onPress={() => toggle(option)}
             accessibilityRole="button"

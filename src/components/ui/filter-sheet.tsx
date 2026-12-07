@@ -6,25 +6,27 @@ import Chip from "@/components/ui/chip";
 import { ThemedText } from "@/components/ui/themed-text";
 import { ThemedView } from "@/components/ui/themed-view";
 import {
-    CATEGORIES,
-    FITS,
-    FORMALITIES,
-    MATERIALS,
-    STYLES,
-    WARMTH_LEVELS,
-    WEATHER_RESISTANCE_LEVELS,
+  CATEGORIES,
+  FITS,
+  FORMALITIES,
+  LENGTHS,
+  MATERIALS,
+  SILHOUETTES,
+  STYLES,
+  WARMTH_LEVELS,
+  WEATHER_RESISTANCE_LEVELS,
 } from "@/constants/closet";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import type { Category, WarmthLevel, WeatherResistance } from "@/types";
 import {
-    ClosetFilters,
-    EMPTY_FILTERS,
-    WornFilter,
-    countActiveFilters,
-    pruneFilters,
-    subcategoryOptions,
-    toggle,
+  ClosetFilters,
+  EMPTY_FILTERS,
+  WornFilter,
+  countActiveFilters,
+  pruneFilters,
+  subcategoryOptions,
+  toggle,
 } from "@/utils/closet-filter";
 import { capitalize } from "@/utils/closet-item";
 
@@ -220,6 +222,23 @@ export default function FilterSheet({
                 update({ fits: toggle(filters.fits, value) })
               }
             />
+            <ChipSection
+              title="Silhouette"
+              options={optionsOf(SILHOUETTES)}
+              selected={filters.silhouettes}
+              onToggle={(value) =>
+                update({ silhouettes: toggle(filters.silhouettes, value) })
+              }
+            />
+
+            <ChipSection
+              title="Length"
+              options={optionsOf(LENGTHS)}
+              selected={filters.lengths}
+              onToggle={(value) =>
+                update({ lengths: toggle(filters.lengths, value) })
+              }
+            />
 
             <ChipSection
               title="Formality"
@@ -249,14 +268,32 @@ export default function FilterSheet({
             />
 
             <ChipSection
-              title="Water/wind resistance"
+              title="Water resistance"
               options={resistanceOptions}
-              selected={filters.resistances}
+              selected={
+                filters.waterResistance != null ? [filters.waterResistance] : []
+              }
               onToggle={(value) =>
-                update({ resistances: toggle(filters.resistances, value) })
+                update({
+                  waterResistance:
+                    filters.waterResistance === value ? null : value,
+                })
               }
             />
 
+            <ChipSection
+              title="Wind resistance"
+              options={resistanceOptions}
+              selected={
+                filters.windResistance != null ? [filters.windResistance] : []
+              }
+              onToggle={(value) =>
+                update({
+                  windResistance:
+                    filters.windResistance === value ? null : value,
+                })
+              }
+            />
             <ChipSection
               title="Size"
               options={sizeOptions}

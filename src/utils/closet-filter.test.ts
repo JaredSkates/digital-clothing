@@ -77,14 +77,21 @@ describe("closet filters", () => {
     ]);
   });
 
-  it("matches resistance against either water or wind values", () => {
-    const filters: ClosetFilters = {
+  it("matches waterResistance and windResistance independently", () => {
+    const byWind: ClosetFilters = {
       ...EMPTY_FILTERS,
-      resistances: [2],
+      windResistance: 2,
     };
-
-    expect(applyFilters(items, filters).map((item) => item.id)).toEqual([
+    expect(applyFilters(items, byWind).map((item) => item.id)).toEqual([
       "shirt",
+    ]);
+
+    const byWater: ClosetFilters = {
+      ...EMPTY_FILTERS,
+      waterResistance: 1,
+    };
+    expect(applyFilters(items, byWater).map((item) => item.id)).toEqual([
+      "pants",
     ]);
   });
 

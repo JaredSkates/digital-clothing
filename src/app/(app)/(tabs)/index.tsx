@@ -23,9 +23,7 @@ import {
 } from "react-native-safe-area-context";
 
 import RecentlyAdded from "@/components/closet/recently-added";
-import OutfitRecommendations, {
-  type Slot,
-} from "@/components/outfits/outfit-recommendations";
+import OutfitRecommendations from "@/components/outfits/outfit-recommendations";
 import WeatherCard from "@/components/outfits/weather-card";
 import { ThemedText } from "@/components/ui/themed-text";
 import { ThemedView } from "@/components/ui/themed-view";
@@ -151,9 +149,6 @@ export default function HomeScreen() {
     // TODO: Open virtual try-on flow with the selected outfit items
   };
 
-  const handleEditSlot = (_slot: Slot) => {
-    // TODO: Open item picker modal for this slot so the user can swap the piece
-  };
   // ------------------------------------------
 
   const weatherReport: WeatherReport | null = weather
@@ -287,7 +282,6 @@ export default function HomeScreen() {
                 onRetry={() => void reload()}
                 onWear={handleWear}
                 onTryOn={handleTryOn}
-                onEditSlot={handleEditSlot}
               />
             </FadeSlideIn>
           ) : (

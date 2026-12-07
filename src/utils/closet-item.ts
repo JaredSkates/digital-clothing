@@ -1,5 +1,18 @@
 import { WARMTH_LEVELS, WEATHER_RESISTANCE_LEVELS } from "@/constants/closet";
+import { CATEGORY_ATTRIBUTES } from "@/constants/presets";
 import type { ClosetItemType } from "@/types";
+
+const ATTRIBUTE_FIELD_KEYS = {
+  fit: "fits",
+  silhouette: "silhouettes",
+  length: "lengths",
+} as const;
+
+type AttributeField = keyof typeof ATTRIBUTE_FIELD_KEYS;
+
+function isAttributeField(field: EditableField): field is AttributeField {
+  return field in ATTRIBUTE_FIELD_KEYS;
+}
 
 export type EditableField =
   | "name"
@@ -8,6 +21,8 @@ export type EditableField =
   | "color"
   | "material"
   | "fit"
+  | "silhouette"
+  | "length"
   | "formality"
   | "style"
   | "warmth"
@@ -16,6 +31,12 @@ export type EditableField =
   | "size"
   | "wornCount";
 
+const FOOTWEAR_HIDDEN_FIELDS: ReadonlySet<EditableField> = new Set([
+  "fit",
+  "silhouette",
+  "length",
+]);
+
 export const FIELD_LABELS: Record<EditableField, string> = {
   name: "Name",
   category: "Category",
@@ -23,6 +44,8 @@ export const FIELD_LABELS: Record<EditableField, string> = {
   color: "Color",
   material: "Material",
   fit: "Fit",
+  silhouette: "Silhouette",
+  length: "Length",
   formality: "Formality",
   style: "Style",
   warmth: "Warmth",
@@ -37,6 +60,8 @@ export const MORE_INFO_FIELDS: EditableField[] = [
   "color",
   "material",
   "fit",
+  "silhouette",
+  "length",
   "formality",
   "style",
   "warmth",
@@ -45,6 +70,30 @@ export const MORE_INFO_FIELDS: EditableField[] = [
   "size",
   "wornCount",
 ];
+
+export function isFieldAvailableForCategory(
+  category: ClosetItemType["category"],
+  field: EditableField,
+): boolean {
+  if (!isAttributeField(field)) {
+    return true;
+  }
+
+  const rules =
+    CATEGORY_ATTRIBUTES[category as keyof typeof CATEGORY_ATTRIBUTES];
+  if (!rules) {
+    return false;
+  }
+
+  const attrKey = ATTRIBUTE_FIELD_KEYS[field];
+  return rules[attrKey].length > 0;
+}
+
+export function getMoreInfoFields(item: ClosetItemType): EditableField[] {
+  return MORE_INFO_FIELDS.filter((field) =>
+    isFieldAvailableForCategory(item.category, field),
+  );
+}
 
 export function capitalize(value: string): string {
   return value
@@ -78,7 +127,17 @@ export function formatField(
         ? (item.materials ?? []).map(capitalize).join(", ")
         : null;
     case "fit":
-      return item.fit ? capitalize(item.fit) : null;
+      return item.fit && item.category !== "footwear"
+        ? capitalize(item.fit)
+        : null;
+    case "silhouette":
+      return item.silhouette && item.category !== "footwear"
+        ? capitalize(item.silhouette)
+        : null;
+    case "length":
+      return item.length && item.category !== "footwear"
+        ? capitalize(item.length)
+        : null;
     case "formality":
       return item.formalities.length > 0
         ? item.formalities.map(capitalize).join(", ")
