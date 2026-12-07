@@ -1,261 +1,169 @@
+import { useAuth, useSignIn, useSSO } from "@clerk/expo";
+import * as AuthSession from "expo-auth-session";
 import { Link, type Href } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
+
 import {
-    ActivityIndicator,
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    StyleSheet,
-    TextInput,
-    View,
-} from "react-native";
+  Button,
+  Divider,
+  ErrorText,
+  Field,
+  GoogleSignInButton,
+  Screen,
+} from "@/components/auth/auth-ui";
+import { ThemedText } from "@/components/ui/themed-text";
+import { useAuthAction } from "@/hooks/auth/use-auth-action";
 
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
-import { Spacing } from "@/constants/theme";
-import { useEmailPasswordAuth } from "@/hooks/use-email-password-auth";
-import { useGoogleSSO } from "@/hooks/use-google-sso";
-import { useTheme } from "@/hooks/use-theme";
+WebBrowser.maybeCompleteAuthSession();
 
-/** Route groups are invisible in the URL, so `(auth)/sign-up` is just `/sign-up`. */
-const SIGN_UP_HREF = "/sign-up" as Href;
-
-/**
- * Custom themed sign-in screen: email + password plus a Google SSO option.
- *
- * On a successful session the root guard flips and the gate navigates, so this
- * screen performs no navigation of its own on success. Failures are shown
- * inline and the entered form state is preserved. A Google cancel resolves with
- * an empty message and is treated as a silent no-op.
- */
 export default function SignInScreen() {
-  const theme = useTheme();
-  const { signInWithEmail, submitting: emailSubmitting } =
-    useEmailPasswordAuth();
-  const { startGoogle, submitting: googleSubmitting } = useGoogleSSO();
+  const { isLoaded } = useAuth();
+  const { signIn } = useSignIn();
+  const { startSSOFlow } = useSSO();
+  const { busy, error, run } = useAuthAction();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
+  const off = !isLoaded || busy;
 
-  const submitting = emailSubmitting || googleSubmitting;
-
-  const onSubmit = async () => {
-    setError(null);
-    const result = await signInWithEmail(email, password);
-    // On success the guard flips and the gate navigates — nothing to do here.
-    if (!result.ok && result.message) setError(result.message);
+  // The root layout redirects on its own once the session is active.
+  const finish = async (): Promise<string | undefined> => {
+    const { error: finalizeError } = await signIn.finalize({
+      navigate: () => {},
+    });
+    return finalizeError?.message;
   };
 
-  const onGoogle = async () => {
-    setError(null);
-    const result = await startGoogle();
-    // Empty message => silent cancel; only surface real errors.
-    if (!result.ok && result.message) setError(result.message);
-  };
+  const onSignIn = () =>
+    run(async () => {
+      const { error } = await signIn.password({
+        emailAddress: email.trim(),
+        password,
+      });
+      if (error) return error.message;
+      if (signIn.status === "complete") return finish();
+      if (signIn.status === "needs_client_trust") {
+        await signIn.mfa.sendEmailCode(); // new device: Clerk emails a code
+        setNeedsCode(true);
+        return;
+      }
+      return "This account needs a verification step this app doesn't support yet.";
+    });
+
+  const onVerify = () =>
+    run(async () => {
+      const { error } = await signIn.mfa.verifyEmailCode({ code: code.trim() });
+      if (error) return error.message;
+      if (signIn.status === "complete") return finish();
+      return "Sign-in couldn't be completed. Start over and try again.";
+    });
+
+  const onGoogle = () =>
+    run(async () => {
+      const {
+        createdSessionId,
+        setActive,
+        signIn: gSignIn,
+        signUp,
+      } = await startSSOFlow({
+        strategy: "oauth_google",
+        redirectUrl: AuthSession.makeRedirectUri(),
+      });
+      if (createdSessionId && setActive) {
+        await setActive({ session: createdSessionId });
+        return;
+      }
+      // No session: closing the browser is silent; a half-finished flow is not.
+      if (
+        signUp?.status === "missing_requirements" ||
+        gSignIn?.status === "needs_second_factor"
+      ) {
+        return "Google sign-in needs an extra step this app doesn't support. Use email instead.";
+      }
+    });
+
+  if (needsCode) {
+    return (
+      <Screen
+        title="Check your email"
+        subtitle={`We sent a code to ${email.trim()}.`}
+      >
+        <Field
+          label="Verification code"
+          placeholder="Enter verification code"
+          value={code}
+          onChangeText={setCode}
+          keyboardType="number-pad"
+          autoComplete="one-time-code"
+        />
+        <ErrorText>{error}</ErrorText>
+        <Button
+          title="Verify and sign in"
+          onPress={onVerify}
+          disabled={off || !code.trim()}
+        />
+        <Button
+          link
+          title="Send a new code"
+          onPress={() =>
+            run(async () => {
+              await signIn.mfa.sendEmailCode();
+            })
+          }
+          disabled={off}
+        />
+        <Button
+          link
+          title="Start over"
+          onPress={() => {
+            signIn.reset();
+            setNeedsCode(false);
+            setCode("");
+          }}
+          disabled={busy}
+        />
+      </Screen>
+    );
+  }
 
   return (
-    <ThemedView style={styles.screen}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <View style={styles.form}>
-          <View style={styles.heading}>
-            <ThemedText type="subtitle">Welcome back</ThemedText>
-            <ThemedText type="default" themeColor="textSecondary">
-              Sign in to your wardrobe
-            </ThemedText>
-          </View>
-
-          <View style={styles.field}>
-            <ThemedText type="small" themeColor="textSecondary">
-              Email
-            </ThemedText>
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              placeholder="you@example.com"
-              placeholderTextColor={theme.textSecondary}
-              autoCapitalize="none"
-              autoComplete="email"
-              keyboardType="email-address"
-              inputMode="email"
-              editable={!submitting}
-              style={[
-                styles.input,
-                {
-                  color: theme.text,
-                  backgroundColor: theme.backgroundElement,
-                  borderColor: theme.backgroundSelected,
-                },
-              ]}
-            />
-          </View>
-
-          <View style={styles.field}>
-            <ThemedText type="small" themeColor="textSecondary">
-              Password
-            </ThemedText>
-            <TextInput
-              value={password}
-              onChangeText={setPassword}
-              placeholder="••••••••"
-              placeholderTextColor={theme.textSecondary}
-              autoCapitalize="none"
-              autoComplete="current-password"
-              secureTextEntry
-              editable={!submitting}
-              style={[
-                styles.input,
-                {
-                  color: theme.text,
-                  backgroundColor: theme.backgroundElement,
-                  borderColor: theme.backgroundSelected,
-                },
-              ]}
-            />
-          </View>
-
-          {error ? (
-            <ThemedText type="small" style={styles.error}>
-              {error}
-            </ThemedText>
-          ) : null}
-
-          <Pressable
-            onPress={onSubmit}
-            disabled={submitting}
-            style={[
-              styles.primaryButton,
-              { backgroundColor: theme.primary },
-              submitting && styles.disabled,
-            ]}
-          >
-            {emailSubmitting ? (
-              <ActivityIndicator color={theme.primaryText} />
-            ) : (
-              <ThemedText type="smallBold" themeColor="primaryText">
-                Sign in
-              </ThemedText>
-            )}
-          </Pressable>
-
-          <View style={styles.dividerRow}>
-            <View
-              style={[
-                styles.dividerLine,
-                { backgroundColor: theme.backgroundSelected },
-              ]}
-            />
-            <ThemedText type="small" themeColor="textSecondary">
-              or
-            </ThemedText>
-            <View
-              style={[
-                styles.dividerLine,
-                { backgroundColor: theme.backgroundSelected },
-              ]}
-            />
-          </View>
-
-          <Pressable
-            onPress={onGoogle}
-            disabled={submitting}
-            style={[
-              styles.googleButton,
-              {
-                backgroundColor: theme.backgroundElement,
-                borderColor: theme.backgroundSelected,
-              },
-              submitting && styles.disabled,
-            ]}
-          >
-            {googleSubmitting ? (
-              <ActivityIndicator color={theme.text} />
-            ) : (
-              <ThemedText type="smallBold">Continue with Google</ThemedText>
-            )}
-          </Pressable>
-
-          <View style={styles.footer}>
-            <ThemedText type="small" themeColor="textSecondary">
-              Don&apos;t have an account?{" "}
-            </ThemedText>
-            <Link href={SIGN_UP_HREF} asChild>
-              <Pressable disabled={submitting} hitSlop={8}>
-                <ThemedText type="smallBold" themeColor="primary">
-                  Sign up
-                </ThemedText>
-              </Pressable>
-            </Link>
-          </View>
-        </View>
-      </KeyboardAvoidingView>
-    </ThemedView>
+    <Screen title="Welcome back" subtitle="Sign in to your wardrobe">
+      <Field
+        label="Email"
+        placeholder="you@example.com"
+        value={email}
+        onChangeText={setEmail}
+        keyboardType="email-address"
+        autoComplete="email"
+      />
+      <Field
+        label="Password"
+        placeholder="Enter your password"
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoComplete="current-password"
+      />
+      <ErrorText>{error}</ErrorText>
+      <Button
+        title="Sign in"
+        onPress={onSignIn}
+        disabled={off || !email.trim() || !password}
+      />
+      <Divider />
+      <GoogleSignInButton onPress={onGoogle} disabled={off} />
+      <Link href={"/sign-up" as Href} style={{ alignSelf: "center" }}>
+        <ThemedText
+          type="small"
+          themeColor="text"
+          style={{ textAlign: "center" }}
+        >
+          Don&apos;t have an account? Sign up
+        </ThemedText>
+      </Link>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  flex: {
-    flex: 1,
-  },
-  form: {
-    flex: 1,
-    justifyContent: "center",
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.three,
-  },
-  heading: {
-    gap: Spacing.one,
-    marginBottom: Spacing.two,
-  },
-  field: {
-    gap: Spacing.two,
-  },
-  input: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    fontSize: 16,
-  },
-  error: {
-    color: "#e5484d",
-  },
-  primaryButton: {
-    height: 52,
-    borderRadius: Spacing.two,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: Spacing.one,
-  },
-  disabled: {
-    opacity: 0.6,
-  },
-  dividerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.three,
-  },
-  dividerLine: {
-    flex: 1,
-    height: StyleSheet.hairlineWidth,
-  },
-  googleButton: {
-    height: 52,
-    borderRadius: Spacing.two,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  footer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: Spacing.two,
-  },
-});

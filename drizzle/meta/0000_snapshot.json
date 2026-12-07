@@ -1,0 +1,491 @@
+{
+  "id": "8d5b1493-aabc-4db4-b6e7-55d81d3cf187",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.ClosetItem": {
+      "name": "ClosetItem",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "img_uri": {
+          "name": "img_uri",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "category",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sub_category": {
+          "name": "sub_category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "color_hex": {
+          "name": "color_hex",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "material": {
+          "name": "material",
+          "type": "closet_item_material[2]",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'{}'"
+        },
+        "size": {
+          "name": "size",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fit": {
+          "name": "fit",
+          "type": "closet_item_fit",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "silhouette": {
+          "name": "silhouette",
+          "type": "closet_item_silhouette",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "length": {
+          "name": "length",
+          "type": "closet_item_length",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "water_resistance": {
+          "name": "water_resistance",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "wind_resistance": {
+          "name": "wind_resistance",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "formalities": {
+          "name": "formalities",
+          "type": "closet_item_formality[]",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "styles": {
+          "name": "styles",
+          "type": "closet_item_style[]",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "warmth": {
+          "name": "warmth",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "worn_count": {
+          "name": "worn_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "last_worn_at": {
+          "name": "last_worn_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "ClosetItem_user_id_users_user_id_fk": {
+          "name": "ClosetItem_user_id_users_user_id_fk",
+          "tableFrom": "ClosetItem",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "ClosetItem_id_user_id_unique": {
+          "name": "ClosetItem_id_user_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "user_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.SavedOutfit": {
+      "name": "SavedOutfit",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "occasion": {
+          "name": "occasion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "SavedOutfit_user_id_users_user_id_fk": {
+          "name": "SavedOutfit_user_id_users_user_id_fk",
+          "tableFrom": "SavedOutfit",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "SavedOutfit_user_id_name_unique": {
+          "name": "SavedOutfit_user_id_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id",
+            "name"
+          ]
+        },
+        "SavedOutfit_id_user_id_unique": {
+          "name": "SavedOutfit_id_user_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "user_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.SavedOutfitItem": {
+      "name": "SavedOutfitItem",
+      "schema": "",
+      "columns": {
+        "saved_outfit_id": {
+          "name": "saved_outfit_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "closet_item_id": {
+          "name": "closet_item_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "SavedOutfitItem_user_id_users_user_id_fk": {
+          "name": "SavedOutfitItem_user_id_users_user_id_fk",
+          "tableFrom": "SavedOutfitItem",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "SavedOutfitItem_outfit_owner_fk": {
+          "name": "SavedOutfitItem_outfit_owner_fk",
+          "tableFrom": "SavedOutfitItem",
+          "tableTo": "SavedOutfit",
+          "columnsFrom": [
+            "saved_outfit_id",
+            "user_id"
+          ],
+          "columnsTo": [
+            "id",
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "SavedOutfitItem_closet_owner_fk": {
+          "name": "SavedOutfitItem_closet_owner_fk",
+          "tableFrom": "SavedOutfitItem",
+          "tableTo": "ClosetItem",
+          "columnsFrom": [
+            "closet_item_id",
+            "user_id"
+          ],
+          "columnsTo": [
+            "id",
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "SavedOutfitItem_saved_outfit_id_closet_item_id_pk": {
+          "name": "SavedOutfitItem_saved_outfit_id_closet_item_id_pk",
+          "columns": [
+            "saved_outfit_id",
+            "closet_item_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.users": {
+      "name": "users",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.category": {
+      "name": "category",
+      "schema": "public",
+      "values": [
+        "top",
+        "bottom",
+        "onePiece",
+        "outerwear",
+        "footwear",
+        "accessory"
+      ]
+    },
+    "public.closet_item_fit": {
+      "name": "closet_item_fit",
+      "schema": "public",
+      "values": [
+        "skinny",
+        "slim",
+        "regular",
+        "relaxed",
+        "oversized",
+        "boxy"
+      ]
+    },
+    "public.closet_item_formality": {
+      "name": "closet_item_formality",
+      "schema": "public",
+      "values": [
+        "casual",
+        "smart-casual",
+        "business-casual",
+        "formal"
+      ]
+    },
+    "public.closet_item_length": {
+      "name": "closet_item_length",
+      "schema": "public",
+      "values": [
+        "cropped",
+        "waist",
+        "hip",
+        "knee",
+        "midi",
+        "ankle",
+        "full"
+      ]
+    },
+    "public.closet_item_material": {
+      "name": "closet_item_material",
+      "schema": "public",
+      "values": [
+        "cotton",
+        "denim",
+        "linen",
+        "fleece",
+        "knit",
+        "wool",
+        "corduroy",
+        "canvas",
+        "silk-satin",
+        "nylon",
+        "leather",
+        "suede",
+        "other"
+      ]
+    },
+    "public.closet_item_silhouette": {
+      "name": "closet_item_silhouette",
+      "schema": "public",
+      "values": [
+        "straight",
+        "tapered",
+        "wide-leg",
+        "bootcut",
+        "a-line"
+      ]
+    },
+    "public.closet_item_style": {
+      "name": "closet_item_style",
+      "schema": "public",
+      "values": [
+        "streetwear",
+        "minimalist",
+        "vintage",
+        "alternative",
+        "preppy",
+        "athletic"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

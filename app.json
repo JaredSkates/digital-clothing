@@ -46,6 +46,7 @@
       "expo-web-browser",
       "@clerk/expo",
       "expo-secure-store",
+      "expo-sqlite",
       ["expo-build-properties", { "ios": { "deploymentTarget": "17.0" } }]
     ],
     "experiments": {

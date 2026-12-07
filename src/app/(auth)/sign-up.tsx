@@ -1,182 +1,129 @@
-import { Link } from "expo-router";
+import { useAuth, useSignUp } from "@clerk/expo";
+import { Link, type Href } from "expo-router";
 import { useState } from "react";
-import {
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    StyleSheet,
-    TextInput,
-} from "react-native";
 
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
-import { Spacing } from "@/constants/theme";
-import { useEmailPasswordAuth } from "@/hooks/use-email-password-auth";
-import { useTheme } from "@/hooks/use-theme";
+import { Button, ErrorText, Field, Screen } from "@/components/auth/auth-ui";
+import { ThemedText } from "@/components/ui/themed-text";
+import { useAuthAction } from "@/hooks/auth/use-auth-action";
 
-/**
- * Custom email/password sign-up screen.
- *
- * Collects an email and password via controlled inputs and submits them
- * through `useEmailPasswordAuth().signUpWithEmail`. On success the hook sets
- * the active session, the root guard flips, and the gate navigates — so this
- * screen does nothing navigation-wise on success. On `{ ok: false, message }`
- * it shows the (non-empty) message inline and preserves the entered form
- * state. There is no verification-code step: verification is assumed disabled
- * in the Clerk dashboard, and if the hook reports that verification appears
- * enabled, that message is simply displayed inline.
- */
 export default function SignUpScreen() {
-  const theme = useTheme();
-  const { signUpWithEmail, submitting } = useEmailPasswordAuth();
+  const { isLoaded } = useAuth();
+  const { signUp } = useSignUp();
+  const { busy, error, run } = useAuthAction();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
+  const off = !isLoaded || busy;
 
-  const onSubmit = async () => {
-    setError(null);
-    const result = await signUpWithEmail(email, password);
-    if (!result.ok && result.message) {
-      setError(result.message);
-    }
-  };
+  const onSignUp = () =>
+    run(async () => {
+      const { error } = await signUp.password({
+        emailAddress: email.trim(),
+        password,
+      });
+      if (error) return error.message;
+      const sent = await signUp.verifications.sendEmailCode();
+      if (sent.error) return sent.error.message;
+      setNeedsCode(true);
+    });
+
+  const onVerify = () =>
+    run(async () => {
+      const { error } = await signUp.verifications.verifyEmailCode({
+        code: code.trim(),
+      });
+      if (error) return error.message;
+      if (signUp.status === "missing_requirements") {
+        console.log(
+          "Missing:",
+          signUp.missingFields,
+          "Unverified:",
+          signUp.unverifiedFields,
+        );
+        return `Missing required fields: ${signUp.missingFields.join(", ")}`;
+      }
+      // The root layout redirects on its own once the session is active.
+      await signUp.finalize({ navigate: () => {} });
+    });
+
+  if (needsCode) {
+    return (
+      <Screen
+        title="Verify your email"
+        subtitle={`Enter the code sent to ${email.trim()}. Check spam if it's missing.`}
+      >
+        <Field
+          label="Verification code"
+          placeholder="Enter verification code"
+          value={code}
+          onChangeText={setCode}
+          keyboardType="number-pad"
+          autoComplete="one-time-code"
+        />
+        <ErrorText>{error}</ErrorText>
+        <Button
+          title="Verify email"
+          onPress={onVerify}
+          disabled={off || !code.trim()}
+        />
+        <Button
+          link
+          title="Send a new code"
+          onPress={() =>
+            run(async () => {
+              await signUp.verifications.sendEmailCode();
+            })
+          }
+          disabled={off}
+        />
+        <Button
+          link
+          title="Use a different email"
+          onPress={() => {
+            setNeedsCode(false);
+            setCode("");
+          }}
+          disabled={busy}
+        />
+      </Screen>
+    );
+  }
 
   return (
-    <ThemedView style={styles.container}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.flex}
-      >
-        <ThemedView style={styles.form}>
-          <ThemedText type="subtitle" style={styles.heading}>
-            Create account
-          </ThemedText>
-
-          <ThemedView style={styles.field}>
-            <ThemedText type="small" themeColor="textSecondary">
-              Email
-            </ThemedText>
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              placeholder="you@example.com"
-              placeholderTextColor={theme.textSecondary}
-              autoCapitalize="none"
-              autoComplete="email"
-              keyboardType="email-address"
-              editable={!submitting}
-              style={[
-                styles.input,
-                {
-                  backgroundColor: theme.backgroundElement,
-                  color: theme.text,
-                },
-              ]}
-            />
-          </ThemedView>
-
-          <ThemedView style={styles.field}>
-            <ThemedText type="small" themeColor="textSecondary">
-              Password
-            </ThemedText>
-            <TextInput
-              value={password}
-              onChangeText={setPassword}
-              placeholder="••••••••"
-              placeholderTextColor={theme.textSecondary}
-              autoCapitalize="none"
-              autoComplete="password-new"
-              secureTextEntry
-              editable={!submitting}
-              style={[
-                styles.input,
-                {
-                  backgroundColor: theme.backgroundElement,
-                  color: theme.text,
-                },
-              ]}
-            />
-          </ThemedView>
-
-          {error ? (
-            <ThemedText type="small" style={styles.error}>
-              {error}
-            </ThemedText>
-          ) : null}
-
-          <Pressable
-            onPress={onSubmit}
-            disabled={submitting}
-            style={[
-              styles.button,
-              { backgroundColor: theme.primary },
-              submitting && styles.buttonDisabled,
-            ]}
-          >
-            <ThemedText type="small" style={{ color: theme.primaryText }}>
-              {submitting ? "Creating account…" : "Sign up"}
-            </ThemedText>
-          </Pressable>
-
-          <ThemedView style={styles.footer}>
-            <ThemedText type="small" themeColor="textSecondary">
-              Already have an account?{" "}
-            </ThemedText>
-            <Link href="/sign-in" asChild>
-              <Pressable disabled={submitting}>
-                <ThemedText type="linkPrimary">Sign in</ThemedText>
-              </Pressable>
-            </Link>
-          </ThemedView>
-        </ThemedView>
-      </KeyboardAvoidingView>
-    </ThemedView>
+    <Screen title="Create your account" subtitle="Start building your wardrobe">
+      <Field
+        label="Email"
+        placeholder="you@example.com"
+        value={email}
+        onChangeText={setEmail}
+        keyboardType="email-address"
+        autoComplete="email"
+      />
+      <Field
+        label="Password"
+        placeholder="Create a password"
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoComplete="password-new"
+      />
+      <ErrorText>{error}</ErrorText>
+      <Button
+        title="Create account"
+        onPress={onSignUp}
+        disabled={off || !email.trim() || !password}
+      />
+      <Link href={"/sign-in" as Href} style={{ alignSelf: "center" }}>
+        <ThemedText
+          type="small"
+          themeColor="textSecondary"
+          style={{ textAlign: "center" }}
+        >
+          Already have an account? Sign in
+        </ThemedText>
+      </Link>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  flex: {
-    flex: 1,
-  },
-  form: {
-    flex: 1,
-    justifyContent: "center",
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.three,
-  },
-  heading: {
-    marginBottom: Spacing.two,
-  },
-  field: {
-    gap: Spacing.one,
-  },
-  input: {
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    fontSize: 16,
-  },
-  error: {
-    color: "#e5484d",
-  },
-  button: {
-    borderRadius: Spacing.two,
-    paddingVertical: Spacing.three,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: Spacing.two,
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  footer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: Spacing.three,
-  },
-});
